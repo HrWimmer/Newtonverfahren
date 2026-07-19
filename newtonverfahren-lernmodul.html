@@ -1,0 +1,1665 @@
+﻿<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lernmodul: Das Newton-Verfahren</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="calculator.css">
+<style>
+  body { background:#020617; }
+  .glass-panel { background: rgba(15,23,42,0.4); border: 1px solid rgb(30,41,59); border-radius: 1rem; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .section-visible { animation: fadeIn .5s ease; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(8px);} to {opacity:1; transform:translateY(0);} }
+  .word-chip { touch-action: manipulation; }
+  .word-chip[disabled] { opacity:.3; pointer-events:none; }
+  .underline-blank { border-bottom: 2px solid #64748b; min-width: 3.5rem; display:inline-block; text-align:center; padding: 0 .35rem; }
+  .underline-blank.correct { border-color:#10b981; color:#10b981; }
+  .underline-blank.wrong { border-color:#f59e0b; color:#f59e0b; }
+  .task-solved { outline: 2px solid #10b981; outline-offset: 3px; }
+  #sticky-progress { position: sticky; top:0; z-index:50; backdrop-filter: blur(6px); }
+  input[type="range"] { touch-action: pan-y; }
+  canvas { touch-action: none; }
+  button, select, a { touch-action: manipulation; }
+  @keyframes panelPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(99,102,241,0); }
+    25% { box-shadow: 0 0 0 4px rgba(99,102,241,.55); }
+    50% { box-shadow: 0 0 0 0 rgba(99,102,241,0); }
+    75% { box-shadow: 0 0 0 4px rgba(99,102,241,.35); }
+  }
+  #guided-panel.panel-pulse { animation: panelPulse 1.1s ease-out 2; }
+</style>
+</head>
+<body class="text-slate-100 min-h-screen">
+
+<div id="sticky-progress" class="bg-slate-950/90 border-b border-slate-800 px-4 py-2">
+  <div class="max-w-5xl mx-auto flex items-center gap-3">
+    <span class="text-xs text-slate-400 whitespace-nowrap">Fortschritt</span>
+    <div class="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden">
+      <div id="progress-bar-fill" class="h-full bg-orange-500 transition-all" style="width:0%"></div>
+    </div>
+    <span id="progress-count" class="text-xs text-slate-400 whitespace-nowrap">0 / 7</span>
+  </div>
+</div>
+
+<main class="max-w-5xl mx-auto px-4 py-8 space-y-10">
+
+  <header class="space-y-2">
+    <div class="flex items-center justify-between flex-wrap gap-2">
+      <span class="inline-block px-3 py-1 rounded-full bg-orange-600/20 text-orange-400 text-xs font-semibold tracking-wide">LERNMODUL · M 11.5</span>
+      <a href="index.html" class="text-xs text-slate-400 hover:text-slate-200 underline">← zurück zur Übersicht</a>
+    </div>
+    <h1 class="text-3xl md:text-4xl font-bold">Das Newton-Verfahren</h1>
+    <p class="text-slate-400">Nullstellen ganzrationaler Funktionen näherungsweise bestimmen</p>
+  </header>
+
+  <!-- ================= SEC 1 – HINFÜHRUNG ================= -->
+  <section id="sec-1" class="glass-panel p-5 md:p-7 space-y-4">
+    <h2 class="text-xl font-semibold text-orange-400">1 · Wird Deutschland bis 2045 klimaneutral sein?</h2>
+
+    <p>Die Bundesregierung hat sich das Ziel gesetzt, bis 2045 <strong>klimaneutral</strong> zu sein — also
+      netto keine Treibhausgase mehr auszustoßen. Die Treibhausgas-Emissionen Deutschlands seit 1990 lassen sich
+      näherungsweise mit folgender Funktion 3. Grades modellieren:</p>
+    <p class="text-center text-lg">\( f(x) = -0{,}0025x^3 + 0{,}1x^2 - 18x + 1252 \) &nbsp; mit \( D_f = [0; x^\ast] \)</p>
+    <p class="text-sm text-slate-400">Dabei zählt \(x\) die seit 1990 vergangenen Jahre, \(f(x)\) die Emissionen in
+      Mio. Tonnen CO₂-Äquivalent. Der Definitionsbereich endet bewusst an der gesuchten Nullstelle \(x^\ast\) — mehr
+      als „auf null sinken" können die Emissionen im Modell nicht.</p>
+
+    <div class="grid md:grid-cols-2 gap-5 items-center">
+      <svg viewBox="0 0 300 190" class="w-full bg-slate-950/60 rounded-xl border border-slate-800">
+        <line x1="30" y1="10" x2="30" y2="180" stroke="#475569" stroke-width="1"/>
+        <line x1="30" y1="159.3" x2="290" y2="159.3" stroke="#475569" stroke-width="1"/>
+        <path d="M 40,25.1 L 59.4,34.6 L 78.7,43.6 L 98.1,52.6 L 117.4,61.6 L 136.8,70.9 L 156.1,80.6
+                 L 175.5,91.0 L 194.8,102.3 L 214.2,114.6 L 233.6,128.3 L 252.9,143.4 L 272.3,160.1 L 280.0,167.4"
+              fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="252.9" y1="143.4" x2="252.9" y2="159.3" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="3,2"/>
+        <circle cx="252.9" cy="143.4" r="3" fill="#f59e0b"/>
+        <text x="228" y="177" fill="#f59e0b" font-size="11">2045?</text>
+        <text x="8" y="20" fill="#94a3b8" font-size="11">y</text>
+        <text x="278" y="153" fill="#94a3b8" font-size="11">x</text>
+      </svg>
+      <div class="space-y-3 text-sm text-slate-300">
+        <p>Um die Ausgangsfrage zu beantworten, brauchen wir die Nullstelle \(x^\ast\) — den Zeitpunkt, an dem die
+          Emissionen laut diesem Modell auf 0 sinken. Aber \(f\) hat Grad 3: Für Gleichungen 3. Grades gibt es zwar
+          eine Lösungsformel (Cardano), sie ist aber so kompliziert, dass sie in der Schule nicht sinnvoll nutzbar
+          ist.</p>
+        <p><strong>Und trotzdem</strong> liefert dir jeder Taschenrechner oder Computer in Sekunden eine Näherung
+          für \(x^\ast\). Wie macht er das?</p>
+      </div>
+    </div>
+
+    <div class="glass-panel p-4 bg-slate-900/60">
+      <p class="text-sm text-slate-300 mb-2">Näherungsverfahren wie dieses stecken überall dort, wo sich Gleichungen
+        nicht exakt lösen lassen:</p>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <span class="px-2.5 py-1 rounded-full bg-sky-900/50 text-sky-300 border border-sky-800">Klimamodelle</span>
+        <span class="px-2.5 py-1 rounded-full bg-sky-900/50 text-sky-300 border border-sky-800">Flugzeugentwicklung</span>
+        <span class="px-2.5 py-1 rounded-full bg-sky-900/50 text-sky-300 border border-sky-800">Börsenkurse</span>
+        <span class="px-2.5 py-1 rounded-full bg-sky-900/50 text-sky-300 border border-sky-800">GPS-Ortung</span>
+        <span class="px-2.5 py-1 rounded-full bg-sky-900/50 text-sky-300 border border-sky-800">Computergrafik</span>
+      </div>
+    </div>
+
+    <p>Die Idee dahinter stammt von <strong>Isaac Newton</strong> (1643–1727) und heißt heute das
+      <strong>Newton-Verfahren</strong>. Statt die Nullstelle direkt zu berechnen, nähert man sich ihr Schritt für
+      Schritt an — mit einem Werkzeug, das du schon kennst: der <strong>Tangente</strong>. Am Ende dieses Moduls
+      lösen wir damit auch die Klimafrage von oben.</p>
+
+    <button data-task="hinfuehrung" onclick="ProgressTracker.solve('hinfuehrung'); unlockSection('sec-2');"
+      class="px-5 py-2.5 rounded-lg bg-orange-600 hover:bg-orange-500 font-medium">
+      Verstanden — zeig mir, wie das geht →
+    </button>
+  </section>
+
+  <!-- ================= SEC 2 – SIMULATION ================= -->
+  <section id="sec-2" class="glass-panel p-5 md:p-7 space-y-4 hidden">
+    <h2 class="text-xl font-semibold text-amber-400">2 · Probier es selbst aus: Das Newton-Tool</h2>
+    <p class="text-xs text-slate-500">Achtung, andere Funktion als eben: Für die Klimafrage von oben bräuchtest du
+      erst die fertige Formel — die leiten wir gleich her. Um das Verfahren jetzt in Ruhe kennenzulernen, probierst
+      du es hier zunächst an einer einfacheren Beispielfunktion aus. Am Ende des Moduls (Abschnitt „Einstiegsproblem
+      lösen") geht es dann zurück zur Klimafrage.</p>
+    <p class="text-sm text-slate-300">Wähle einen Startwert <span class="font-mono">x₀</span>, lege die Tangente an
+      den Graphen und beobachte, wohin sie die x-Achse schneidet. Wiederhole das mehrfach — was fällt dir auf?</p>
+
+    <div class="grid lg:grid-cols-[1fr_260px] gap-5">
+      <div class="glass-panel p-3 bg-slate-950/60">
+        <canvas id="newton-canvas" width="640" height="420" class="w-full h-auto rounded-lg"></canvas>
+        <div id="newton-warning" class="hidden mt-2 text-sm px-3 py-2 rounded-lg bg-amber-900/40 text-amber-300 border border-amber-700"></div>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Funktion wählen</label>
+          <select id="fn-preset" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-2 text-sm">
+            <option value="preset1">f(x) = 0,3x³ + 1,5x + 2 (Beispiel 1)</option>
+            <option value="preset2">f(x) = −⅓x³ + x² + 1 (Beispiel 2 — Falle!)</option>
+            <option value="custom">Eigene Funktion (a,b,c,d)</option>
+          </select>
+        </div>
+
+        <div id="custom-coeffs" class="hidden grid grid-cols-4 gap-1.5">
+          <input id="coef-a" type="number" step="0.1" value="1" class="bg-slate-800 border border-slate-700 rounded px-1.5 py-1 text-xs" title="a">
+          <input id="coef-b" type="number" step="0.1" value="-2" class="bg-slate-800 border border-slate-700 rounded px-1.5 py-1 text-xs" title="b">
+          <input id="coef-c" type="number" step="0.1" value="0" class="bg-slate-800 border border-slate-700 rounded px-1.5 py-1 text-xs" title="c">
+          <input id="coef-d" type="number" step="0.1" value="1" class="bg-slate-800 border border-slate-700 rounded px-1.5 py-1 text-xs" title="d">
+        </div>
+        <p class="text-[11px] text-slate-500 -mt-2">f(x) = a·x³ + b·x² + c·x + d</p>
+
+        <div>
+          <label class="text-xs text-slate-400 flex justify-between"><span>Startwert x₀</span><span id="x0-value" class="font-mono text-orange-400">-2,00</span></label>
+          <input id="x0-slider" type="range" min="-6" max="6" step="0.05" value="-2" class="w-full">
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-apply-x0" class="calc-btn px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-sm">Startwert übernehmen</button>
+          <button id="btn-step" class="hidden calc-btn px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-sm font-medium">Nächster Schritt →</button>
+          <button id="btn-reset" class="calc-btn px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm">Zurücksetzen</button>
+        </div>
+
+        <div class="text-xs text-slate-400" id="step-counter">Schritte insgesamt: 0</div>
+        <button id="btn-replay-intro" class="hidden text-xs text-indigo-400 hover:text-indigo-300 underline text-left">↺ Einführung erneut durchgehen</button>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left border-collapse">
+        <thead>
+          <tr class="text-slate-400 border-b border-slate-800">
+            <th class="py-1.5 pr-3">n</th>
+            <th class="py-1.5 pr-3">xₙ</th>
+            <th class="py-1.5 pr-3">f(xₙ)</th>
+            <th class="py-1.5 pr-3">f'(xₙ)</th>
+            <th class="py-1.5 pr-3">xₙ₊₁</th>
+          </tr>
+        </thead>
+        <tbody id="newton-table-body"></tbody>
+      </table>
+    </div>
+
+    <div id="guided-panel" class="hidden glass-panel p-4 bg-indigo-950/30 border border-indigo-700/50 space-y-3"></div>
+
+    <div id="step-lueckentext" class="hidden glass-panel p-4 bg-slate-900/60 space-y-3">
+      <p class="text-sm font-medium text-slate-200">Fasse die Schritte des Verfahrens noch einmal zusammen:</p>
+      <p class="text-sm leading-8">
+        Zuerst legt man einen <span class="underline-blank" data-target="s1" data-answer="Startwert"></span> fest.
+        Dazu markiert man den zugehörigen Punkt auf dem
+        <span class="underline-blank" data-target="s2" data-answer="Graphen"></span> und legt dort die
+        <span class="underline-blank" data-target="s3" data-answer="Tangente"></span> an — denn im Gegensatz zur
+        Nullstelle von f lässt sich die Nullstelle einer Geraden immer leicht berechnen. Man bestimmt den
+        <span class="underline-blank" data-target="s4" data-answer="Schnittpunkt"></span> dieser Tangente mit der
+        x-Achse und liest dort den zugehörigen Punkt auf dem echten Graphen ab — das ergibt einen neuen, meist
+        <span class="underline-blank" data-target="s5" data-answer="besseren"></span> Startwert. Diesen Vorgang
+        kann man beliebig oft <span class="underline-blank" data-target="s6" data-answer="wiederholen"></span>,
+        um der Nullstelle immer näher zu kommen.
+      </p>
+      <div class="flex flex-wrap gap-2" id="chip-bank-step">
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="Startwert">Startwert</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="Nullstelle">Nullstelle</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="Graphen">Graphen</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="Tangente">Tangente</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="Sekante">Sekante</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="Schnittpunkt">Schnittpunkt</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="besseren">besseren</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="schlechteren">schlechteren</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="wiederholen">wiederholen</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="beenden">beenden</button>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="btn-check-step" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Prüfen</button>
+        <span id="step-feedback" class="text-sm text-slate-400"></span>
+      </div>
+    </div>
+
+    <div id="sim-lueckentext" class="hidden glass-panel p-4 bg-slate-900/60 space-y-3">
+      <p class="text-sm font-medium text-slate-200">Formuliere deine Beobachtungen:</p>
+      <p class="text-sm leading-8">
+        Je <span class="underline-blank" data-target="b1" data-answer="näher"></span> der Startwert x₀ an der
+        gesuchten Nullstelle liegt, desto
+        <span class="underline-blank" data-target="b2" data-answer="schneller"></span> nähern sich die xₙ-Werte der
+        Nullstelle an. Liegt der Startwert in der Nähe einer Stelle mit
+        <span class="underline-blank" data-target="b3" data-answer="waagrechter"></span> Tangente
+        (f'(x) = 0), schlägt das Verfahren fehl.
+      </p>
+      <div class="flex flex-wrap gap-2" id="chip-bank-sim">
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="näher">näher</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="ferner">ferner</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="schneller">schneller</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="langsamer">langsamer</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="waagrechter">waagrechter</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="steiler">steiler</button>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="btn-check-sim" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Prüfen</button>
+        <span id="sim-feedback" class="text-sm text-slate-400"></span>
+      </div>
+    </div>
+
+    <p class="text-xs text-slate-500">Tipp: Probiere bei „Beispiel 2" den Startwert x₀ = 2 — beobachte, was mit der
+      Tangente passiert.</p>
+
+    <button id="btn-sec2-next" data-task="simulation" onclick="unlockSection('sec-3');"
+      class="hidden px-5 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 font-medium">
+      Weiter zur Herleitung →
+    </button>
+  </section>
+
+  <!-- ================= SEC 3 – HERLEITUNG ================= -->
+  <section id="sec-3" class="glass-panel p-5 md:p-7 space-y-4 hidden">
+    <h2 class="text-xl font-semibold text-orange-400">3 · Herleitung der Iterationsformel</h2>
+
+    <details class="glass-panel p-4 bg-amber-950/20 border border-amber-800/40 text-sm">
+      <summary class="cursor-pointer font-medium text-amber-300 select-none">ℹ️ Die Grundidee (Erklärung, nicht fürs Arbeitsblatt nötig)</summary>
+      <p class="text-slate-300 mt-2">Die Nullstelle von f direkt zu berechnen ist bei Grad 3 zu schwer — aber die
+        Nullstelle einer <strong>Geraden</strong> kannst du immer berechnen. Die Tangente an f im Punkt
+        \(P_0(x_0\mid f(x_0))\) ist eine Gerade, die in der Nähe von \(x_0\) fast genauso verläuft wie f selbst
+        (das hast du gerade im Simulations-Tool gesehen). Die Idee: Wir berechnen die Nullstelle der
+        <em>Tangente</em> statt der Nullstelle von f — und nennen sie \(x_1\). Weil die Tangente dem Graphen so
+        ähnlich ist, liegt \(x_1\) meist näher an der gesuchten Nullstelle \(x^\ast\) als \(x_0\).</p>
+    </details>
+
+    <div class="glass-panel p-3 bg-indigo-950/20 border border-indigo-800/40">
+      <p class="text-sm text-slate-300"><strong class="text-indigo-300">Ab hier bitte parallel mitschreiben:</strong>
+        Nimm jetzt dein Arbeitsblatt „Herleitung einer allgemeinen Formel" zur Hand und fülle es zusammen mit
+        diesem Abschnitt aus — die Lücken hier entsprechen genau den Lücken auf deinem Blatt, sodass du deine
+        Eingaben direkt vergleichen kannst. Ausführlichere Erklärungen zu einem Schritt findest du bei Bedarf
+        hinter den „ℹ️ Erklärung"-Buttons — für das Arbeitsblatt selbst reichen die fett hervorgehobenen
+        Anweisungen und die Lücken.</p>
+    </div>
+
+    <div class="glass-panel p-3 bg-slate-900/60">
+      <p class="text-xs text-slate-400 mb-2">Wortbank für alle Lücken unten:</p>
+      <div class="flex flex-wrap gap-2" id="chip-bank-herl">
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="f'(x0)">f'(x₀)</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="f(x0)/(x0-x1)">f(x₀) ÷ (x₀ − x₁)</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="f(x0)/(x1-x0)">f(x₀) ÷ (x₁ − x₀)</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="f'(x0)≠0">f'(x₀) ≠ 0</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="f'(x0)=0">f'(x₀) = 0</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="x0-f(x0)/f'(x0)">x₀ − f(x₀)/f'(x₀)</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="x0+f(x0)/f'(x0)">x₀ + f(x₀)/f'(x₀)</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="Iterationsvorschrift">Iterationsvorschrift</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="Iterationsvorschrift">Iterationsvorschrift</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="Extremstelle">Extremstelle</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="differenzierbare">differenzierbare</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="differenzierbare">differenzierbare</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="stetige">stetige</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="geeigneten">geeigneten</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="beliebigen">beliebigen</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="x0">x₀</button>
+        <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="x1">x₁</button>
+      </div>
+    </div>
+
+    <div class="glass-panel p-4 bg-slate-900/60 space-y-3 text-sm leading-7">
+      <p class="text-slate-300">Sei f eine <span class="underline-blank" data-target="h0" data-answer="differenzierbare"></span>
+        Funktion und \(x_0\) eine Stelle in der Nähe der gesuchten Nullstelle \(x^\ast\). Abgebildet ist der
+        erste Iterationsschritt des Newton-Verfahrens:</p>
+      <svg viewBox="0 0 320 190" class="w-full max-w-md mx-auto bg-slate-950/60 rounded-xl border border-slate-800">
+        <line x1="10" y1="148.3" x2="310" y2="148.3" stroke="#475569" stroke-width="1"/>
+        <line x1="18.3" y1="10" x2="18.3" y2="180" stroke="#475569" stroke-width="1"/>
+        <path d="M 40.0,164.5 L 46.5,162.2 L 53.0,160.0 L 59.5,157.9 L 66.0,155.8 L 72.5,153.8 L 79.0,151.8
+                 L 85.5,149.8 L 92.0,147.9 L 98.5,145.9 L 105.0,143.9 L 111.5,141.9 L 118.0,139.8 L 124.5,137.7
+                 L 131.0,135.6 L 137.5,133.3 L 144.0,131.0 L 150.5,128.6 L 157.0,126.0 L 163.5,123.4 L 170.0,120.6
+                 L 176.5,117.7 L 183.0,114.6 L 189.5,111.3 L 196.0,107.9 L 202.5,104.2 L 209.0,100.4 L 215.5,96.3
+                 L 222.0,92.0 L 228.5,87.5 L 235.0,82.7 L 241.5,77.6 L 248.0,72.3 L 254.5,66.7 L 261.0,60.7
+                 L 267.5,54.5 L 274.0,47.9 L 280.5,41.0 L 287.0,33.8 L 293.5,26.2 L 300.0,18.2"
+              fill="none" stroke="#f472b6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="191.7" y1="131.3" x2="300.0" y2="21.7" stroke="#4ade80" stroke-width="1.5"/>
+        <line x1="271.1" y1="50.9" x2="271.1" y2="148.3" stroke="#64748b" stroke-width="1" stroke-dasharray="3,2"/>
+        <circle cx="90.6" cy="148.3" r="3" fill="#e2e8f0"/>
+        <text x="84" y="163" fill="#e2e8f0" font-size="11">x*</text>
+        <circle cx="174.9" cy="148.3" r="3" fill="#4ade80"/>
+        <text x="168" y="163" fill="#4ade80" font-size="11">x₁</text>
+        <circle cx="271.1" cy="50.9" r="3.5" fill="#4ade80"/>
+        <text x="178" y="46" fill="#4ade80" font-size="11">P₀(x₀│f(x₀))</text>
+        <circle cx="271.1" cy="148.3" r="3" fill="#e2e8f0"/>
+        <text x="265" y="163" fill="#e2e8f0" font-size="11">x₀</text>
+        <text x="238" y="100" fill="#f472b6" font-size="12">G<tspan font-size="8" dy="3">f</tspan></text>
+        <text x="8" y="20" fill="#94a3b8" font-size="11">y</text>
+        <text x="300" y="144" fill="#94a3b8" font-size="11">x</text>
+      </svg>
+    </div>
+
+    <div class="glass-panel p-4 bg-slate-900/60 space-y-2 text-sm leading-7">
+      <p class="font-medium text-slate-200">(A) Die Steigung der Tangente auf zwei Arten ausdrücken:</p>
+      <details>
+        <summary class="cursor-pointer text-xs text-indigo-400 hover:text-indigo-300 select-none">ℹ️ Erklärung</summary>
+        <p class="mt-2 text-sm text-slate-400">Die Tangente verläuft durch den bekannten Punkt \(P_0(x_0\mid f(x_0))\)
+          und schneidet die x-Achse bei \(x_1\), also im Punkt \((x_1\mid 0)\). Genau diese beiden Punkte kannst du
+          für ein Steigungsdreieck nutzen.</p>
+      </details>
+      <p class="text-slate-300">1. Über die Ableitung an der Stelle \(x_0\): \(m = \)
+        <span class="underline-blank" data-target="hm" data-answer="f'(x0)"></span></p>
+      <p class="text-slate-300">2. Über das Steigungsdreieck durch die Punkte \(P_0(x_0\mid f(x_0))\) und
+        \((x_1\mid 0)\): \(m = \)
+        <span class="underline-blank" data-target="hs" data-answer="f(x0)/(x0-x1)"></span></p>
+      <p class="text-center py-1">Gleichsetzen: \( f'(x_0) = \dfrac{f(x_0)}{x_0 - x_1} \)</p>
+    </div>
+
+    <div class="glass-panel p-4 bg-slate-900/60 space-y-2 text-sm leading-7">
+      <p class="font-medium text-slate-200">(B) Löse die Gleichung nach \(x_1\) auf:</p>
+      <p class="pl-4">\( f'(x_0)\cdot(x_0 - x_1) = f(x_0) \) &nbsp; <span class="text-slate-500 text-xs">| · (x₀ − x₁) auf beiden Seiten</span></p>
+      <p class="pl-4">\( x_0 - x_1 = \dfrac{f(x_0)}{f'(x_0)} \) &nbsp; <span class="text-slate-500 text-xs">| ÷ f'(x₀) auf beiden Seiten</span></p>
+      <p class="text-slate-300">Diese Division ist nur erlaubt, wenn <span class="underline-blank" data-target="h1" data-answer="f'(x0)≠0"></span> gilt.</p>
+      <details>
+        <summary class="cursor-pointer text-xs text-indigo-400 hover:text-indigo-300 select-none">ℹ️ Erklärung</summary>
+        <p class="mt-2 text-sm text-slate-400">Sonst würdest du durch 0 teilen. Geometrisch heißt \(f'(x_0)=0\): die
+          Tangente verläuft waagrecht und schneidet die x-Achse nie (genau das hast du bei „Beispiel 2 — Falle!"
+          im Simulations-Tool beobachtet).</p>
+      </details>
+      <p class="pl-4">\( x_1 = \) <span class="underline-blank" data-target="h2" data-answer="x0-f(x0)/f'(x0)"></span>
+        &nbsp; <span class="text-slate-500 text-xs">| + x₀ auf beiden Seiten, − x₁ auf beiden Seiten</span></p>
+    </div>
+
+    <div class="glass-panel p-4 bg-slate-900/60 space-y-2 text-sm leading-7">
+      <p class="font-medium text-slate-200">(C) Führt man (A) und (B) für die nachfolgenden Iterationsschritte
+        aus, ergeben sich für die Nullstellen \(x_2, x_3, \dots\) die Gleichungen:</p>
+      <p class="text-center text-base py-1">\( x_{n+1} = x_n - \dfrac{f(x_n)}{f'(x_n)} \quad \text{mit } n \in \mathbb{N} \text{ und } f'(x_n) \neq 0\)</p>
+      <p class="text-slate-300">Das ergibt eine <span class="underline-blank" data-target="h3" data-answer="Iterationsvorschrift"></span>.</p>
+      <details>
+        <summary class="cursor-pointer text-xs text-indigo-400 hover:text-indigo-300 select-none">ℹ️ Erklärung</summary>
+        <p class="mt-2 text-sm text-slate-400">Eine Rechenvorschrift, die man immer wieder auf ihr eigenes Ergebnis
+          anwendet: Aus \(P_1(x_1\mid f(x_1))\) berechnest du auf demselben Weg \(x_2\), daraus \(x_3\) usw.</p>
+      </details>
+    </div>
+
+    <div class="glass-panel p-4 bg-red-950/20 border-2 border-red-700/50 space-y-2 text-sm leading-7">
+      <p class="font-semibold text-red-300 text-center">Das Newton-Verfahren</p>
+      <p class="text-slate-300">Hat die <span class="underline-blank" data-target="h4" data-answer="differenzierbare"></span>
+        Funktion f eine Nullstelle, so kann man diese mit dem Newton-Verfahren näherungsweise bestimmen.</p>
+      <p class="text-slate-300">Man beginnt mit einem <span class="underline-blank" data-target="h5" data-answer="geeigneten"></span>
+        Startwert <span class="underline-blank" data-target="h6" data-answer="x0"></span> und berechnet mit der
+        folgenden <span class="underline-blank" data-target="h7" data-answer="Iterationsvorschrift"></span> die
+        weiteren (i. d. R. besseren) Näherungswerte für die Nullstelle von f:</p>
+      <p class="text-center text-base py-1">\( x_{n+1} = x_n - \dfrac{f(x_n)}{f'(x_n)} \)</p>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <button id="btn-check-herl" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Prüfen</button>
+      <span id="herl-feedback" class="text-sm text-slate-400"></span>
+    </div>
+
+    <button id="btn-sec3-next" data-task="herleitung" onclick="unlockSection('sec-4'); CalculatorApp.showTrigger();"
+      class="hidden px-5 py-2.5 rounded-lg bg-orange-600 hover:bg-orange-500 font-medium">
+      Weiter zur Beispielaufgabe →
+    </button>
+  </section>
+
+  <!-- ================= SEC 4 – BEISPIEL ================= -->
+  <section id="sec-4" class="glass-panel p-5 md:p-7 space-y-4 hidden">
+    <h2 class="text-xl font-semibold text-orange-400">4 · Beispielaufgabe</h2>
+    <p class="text-sm text-slate-300">Gegeben ist \( f(x) = 0{,}3x^3 + 1{,}5x + 2 \) mit \( f'(x) = 0{,}9x^2 + 1{,}5 \).
+      Führe zwei Schritte des Newton-Verfahrens mit Startwert \( x_0 = -2 \) durch (auf 4 Nachkommastellen runden).
+      Nutze bei Bedarf den Taschenrechner unten rechts.</p>
+
+    <div class="grid md:grid-cols-2 gap-4 text-sm">
+      <div class="glass-panel p-4 bg-slate-900/60 space-y-2">
+        <p class="font-medium text-slate-200">Schritt 1: x₁</p>
+        <label class="text-xs text-slate-400 block">x₁ = x₀ − f(x₀)/f'(x₀) =</label>
+        <input id="ex-x1" type="number" step="0.0001" class="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1.5 font-mono">
+      </div>
+      <div class="glass-panel p-4 bg-slate-900/60 space-y-2">
+        <p class="font-medium text-slate-200">Schritt 2: x₂</p>
+        <label class="text-xs text-slate-400 block">x₂ = x₁ − f(x₁)/f'(x₁) =</label>
+        <input id="ex-x2" type="number" step="0.0001" class="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1.5 font-mono">
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <button id="btn-check-beispiel" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Ergebnis prüfen</button>
+      <span id="beispiel-feedback" class="text-sm text-slate-400"></span>
+    </div>
+
+    <button id="btn-sec4-next" data-task="beispiel" onclick="unlockSection('sec-4b');"
+      class="hidden px-5 py-2.5 rounded-lg bg-orange-600 hover:bg-orange-500 font-medium">
+      Weiter zu Aufgabe 1 →
+    </button>
+  </section>
+
+  <!-- ================= SEC 4b – AUFGABE 1 (Arbeitsblatt) ================= -->
+  <section id="sec-4b" class="glass-panel p-5 md:p-7 space-y-4 hidden">
+    <h2 class="text-xl font-semibold text-orange-400">Aufgabe 1 · Nullstellen einer Funktion 5. Grades</h2>
+    <p class="text-xs text-slate-500">Von deinem Arbeitsblatt „Das Newton-Verfahren" — hier interaktiv.</p>
+    <p class="text-sm text-slate-300">Bestimme die Nullstellen von \( f(x) = x^5 - 10x^2 + 6x + 5 \) mit
+      \( f'(x) = 5x^4 - 20x + 6 \) mithilfe des Newton-Verfahrens auf 2 Nachkommastellen genau. Vervollständige
+      zunächst die Wertetabelle, um dir einen Überblick über Anzahl und Lage der Nullstellen zu verschaffen.</p>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-center border-collapse" id="wertetabelle">
+        <thead>
+          <tr class="text-slate-400 border-b border-slate-800">
+            <th class="py-1.5 px-2">x</th>
+            <th class="py-1.5 px-2">−1,5</th><th class="py-1.5 px-2">−1</th><th class="py-1.5 px-2">−0,5</th>
+            <th class="py-1.5 px-2">0</th><th class="py-1.5 px-2">0,5</th><th class="py-1.5 px-2">1</th>
+            <th class="py-1.5 px-2">1,5</th><th class="py-1.5 px-2">2</th><th class="py-1.5 px-2">2,5</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="py-1.5 px-2 text-slate-400">f(x) ≈</td>
+            <td class="py-1.5 px-1">−34</td>
+            <td class="py-1.5 px-1"><input data-wt="-1" type="number" step="0.01" class="w-16 bg-slate-800 border border-slate-700 rounded px-1 py-1 font-mono text-center"></td>
+            <td class="py-1.5 px-1"><input data-wt="-0.5" type="number" step="0.01" class="w-16 bg-slate-800 border border-slate-700 rounded px-1 py-1 font-mono text-center"></td>
+            <td class="py-1.5 px-1">5</td>
+            <td class="py-1.5 px-1"><input data-wt="0.5" type="number" step="0.01" class="w-16 bg-slate-800 border border-slate-700 rounded px-1 py-1 font-mono text-center"></td>
+            <td class="py-1.5 px-1"><input data-wt="1" type="number" step="0.01" class="w-16 bg-slate-800 border border-slate-700 rounded px-1 py-1 font-mono text-center"></td>
+            <td class="py-1.5 px-1"><input data-wt="1.5" type="number" step="0.01" class="w-16 bg-slate-800 border border-slate-700 rounded px-1 py-1 font-mono text-center"></td>
+            <td class="py-1.5 px-1"><input data-wt="2" type="number" step="0.01" class="w-16 bg-slate-800 border border-slate-700 rounded px-1 py-1 font-mono text-center"></td>
+            <td class="py-1.5 px-1">≈ 55</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="flex items-center gap-3">
+      <button id="btn-check-wt" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Wertetabelle prüfen</button>
+      <span id="wt-feedback" class="text-sm text-slate-400"></span>
+    </div>
+
+    <div id="wt-insight" class="hidden glass-panel p-3 bg-amber-950/20 border border-amber-800/40 text-sm text-amber-200">
+      Zwischen den Werten siehst du drei Vorzeichenwechsel — also liegen in diesem Bereich mindestens drei
+      Nullstellen: je eine zwischen −0,5 und 0, zwischen 1 und 1,5, und zwischen 1,5 und 2.
+    </div>
+
+    <div id="aufgabe1-tool" class="hidden space-y-3">
+      <p class="text-sm text-slate-300">Wähle jetzt einen Startwert \(x_0\) in der Nähe einer dieser Nullstellen
+        und lass das Newton-Verfahren rechnen:</p>
+      <div class="flex items-center gap-3 flex-wrap">
+        <label class="text-xs text-slate-400">x₀ =</label>
+        <input id="a1-x0" type="number" step="0.1" class="w-24 bg-slate-800 border border-slate-700 rounded px-2 py-1.5 font-mono">
+        <button id="a1-start" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-sm font-medium">Newton-Verfahren starten</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead>
+            <tr class="text-slate-400 border-b border-slate-800">
+              <th class="py-1.5 pr-3">n</th><th class="py-1.5 pr-3">xₙ</th><th class="py-1.5 pr-3">f(xₙ)</th>
+              <th class="py-1.5 pr-3">f'(xₙ)</th><th class="py-1.5 pr-3">xₙ₊₁</th>
+            </tr>
+          </thead>
+          <tbody id="a1-table-body"></tbody>
+        </table>
+      </div>
+      <div class="flex items-center gap-3 flex-wrap">
+        <label class="text-xs text-slate-400">Gefundene Nullstelle ≈ (2 Nachkommastellen)</label>
+        <input id="a1-result" type="number" step="0.01" class="w-24 bg-slate-800 border border-slate-700 rounded px-2 py-1.5 font-mono">
+        <button id="btn-check-a1" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Prüfen</button>
+        <span id="a1-feedback" class="text-sm text-slate-400"></span>
+      </div>
+    </div>
+
+    <button id="btn-sec4b-next" data-task="aufgabe1" onclick="unlockSection('sec-4c');"
+      class="hidden px-5 py-2.5 rounded-lg bg-orange-600 hover:bg-orange-500 font-medium">
+      Weiter zu Aufgabe 2 →
+    </button>
+  </section>
+
+  <!-- ================= SEC 4c – AUFGABE 2 (Abitur) ================= -->
+  <section id="sec-4c" class="glass-panel p-5 md:p-7 space-y-4 hidden">
+    <h2 class="text-xl font-semibold text-orange-400">Aufgabe 2 · Abiturprüfung 2015 (Prüfungsteil A)</h2>
+    <p class="text-xs text-slate-500">Von deinem Arbeitsblatt „Das Newton-Verfahren" — hier interaktiv.</p>
+
+    <div class="grid md:grid-cols-2 gap-4 items-center">
+      <svg viewBox="0 0 300 180" class="w-full bg-slate-950/60 rounded-xl border border-slate-800">
+        <line x1="10" y1="150" x2="290" y2="150" stroke="#475569" stroke-width="1"/>
+        <line x1="30" y1="10" x2="30" y2="170" stroke="#475569" stroke-width="1"/>
+        <path d="M 45.0,170.0 L 50.7,158.0 L 56.5,147.4 L 62.2,138.3 L 68.0,130.4 L 73.7,123.8
+                 L 79.5,118.4 L 85.2,114.0 L 91.0,110.7 L 96.7,108.3 L 102.5,106.7 L 108.2,106.0
+                 L 114.0,106.0 L 119.7,106.6 L 125.5,107.7 L 131.2,109.4 L 137.0,111.4 L 142.7,113.8
+                 L 148.5,116.4 L 154.2,119.3 L 160.0,122.2 L 165.7,125.2 L 171.5,128.1 L 177.2,130.9
+                 L 183.0,133.6 L 188.7,135.9 L 194.5,137.9 L 200.2,139.5 L 206.0,140.6 L 211.7,141.1
+                 L 217.5,141.0 L 223.2,140.2 L 229.0,138.6 L 234.7,136.1 L 240.5,132.6 L 246.2,128.1
+                 L 252.0,122.6 L 257.7,115.8 L 263.5,107.8 L 269.2,98.5 L 275.0,87.8"
+              fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="55.0" cy="150.0" r="3" fill="#94a3b8"/>
+        <text x="50" y="165" fill="#94a3b8" font-size="11">a</text>
+        <circle cx="111.4" cy="105.9" r="3.5" fill="#f59e0b"/>
+        <text x="117" y="100" fill="#f59e0b" font-size="12">H</text>
+        <circle cx="213.7" cy="141.2" r="3.5" fill="#f59e0b"/>
+        <text x="219" y="154" fill="#f59e0b" font-size="12">T</text>
+        <text x="8" y="20" fill="#94a3b8" font-size="11">y</text>
+        <text x="278" y="146" fill="#94a3b8" font-size="11">x</text>
+      </svg>
+      <p class="text-sm text-slate-300">Die Abbildung zeigt den Graphen einer in \(\mathbb{R}\) definierten
+        differenzierbaren Funktion \(g\). Mithilfe des Newton-Verfahrens soll ein Näherungswert für die
+        Nullstelle \(a\) von \(g\) ermittelt werden. Begründe, dass weder die x-Koordinate des Hochpunkts
+        \(H\) noch die x-Koordinate des Tiefpunkts \(T\) als Startwert gewählt werden kann.</p>
+    </div>
+
+    <div class="glass-panel p-4 bg-slate-900/60 space-y-2 text-sm leading-7">
+      <p class="text-slate-300">Sowohl in \(H\) als auch in \(T\) gilt: \(g'(x) = \)
+        <span class="underline-blank" data-target="g1" data-answer="0"></span>. Das bedeutet, die Tangente an
+        diesen Stellen verläuft <span class="underline-blank" data-target="g2" data-answer="waagrecht"></span>
+        und schneidet die x-Achse <span class="underline-blank" data-target="g3" data-answer="nie"></span>.
+        In der Iterationsformel \( x_1 = x_0 - \dfrac{g(x_0)}{g'(x_0)} \) wäre der Nenner also
+        <span class="underline-blank" data-target="g4" data-answer="null"></span> — die Formel ist an diesen
+        Stellen nicht anwendbar.</p>
+    </div>
+    <div class="flex flex-wrap gap-2" id="chip-bank-g">
+      <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="0">0</button>
+      <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="1">1</button>
+      <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="waagrecht">waagrecht</button>
+      <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="senkrecht">senkrecht</button>
+      <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="nie">nie</button>
+      <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="immer">immer</button>
+      <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="null">null</button>
+      <button class="word-chip px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sm" data-value="unendlich">unendlich</button>
+    </div>
+    <div class="flex items-center gap-3">
+      <button id="btn-check-g" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Prüfen</button>
+      <span id="g-feedback" class="text-sm text-slate-400"></span>
+    </div>
+
+    <div class="glass-panel p-4 bg-slate-900/60 space-y-2 text-sm">
+      <p class="font-medium text-slate-200">Tipp: Taschenrechner-Trick mit der ANS-Funktion</p>
+      <p class="text-slate-300">Gib zuerst deinen Startwert ein und bestätige mit
+        <span class="inline-block px-2 py-0.5 rounded bg-slate-700 font-mono text-xs">=</span>. Gib dann die
+        Vorschrift des Newton-Verfahrens ein, wobei du \(x_n\) jeweils durch
+        <span class="inline-block px-2 py-0.5 rounded bg-slate-700 font-mono text-xs">ANS</span> ersetzt, z. B.
+        <span class="font-mono text-xs">ANS − f(ANS)/f'(ANS)</span>. Wiederholtes Drücken von
+        <span class="inline-block px-2 py-0.5 rounded bg-slate-700 font-mono text-xs">=</span> liefert dir dann
+        automatisch die nächsten Näherungswerte, ohne die Formel neu eintippen zu müssen.</p>
+    </div>
+
+    <button id="btn-sec4c-next" data-task="aufgabe2" onclick="unlockSection('sec-4d');"
+      class="hidden px-5 py-2.5 rounded-lg bg-orange-600 hover:bg-orange-500 font-medium">
+      Weiter zum Einstiegsproblem →
+    </button>
+  </section>
+
+  <!-- ================= SEC 4d – EINSTIEGSPROBLEM LÖSEN ================= -->
+  <section id="sec-4d" class="glass-panel p-5 md:p-7 space-y-4 hidden">
+    <h2 class="text-xl font-semibold text-orange-400">Einstiegsproblem lösen · Klimaneutralität 2045?</h2>
+    <p class="text-xs text-slate-500">Von deinem Arbeitsblatt „Herleitung einer allgemeinen Formel" — hier
+      interaktiv.</p>
+    <p class="text-sm text-slate-300">Jetzt können wir die Frage vom Anfang beantworten! Gegeben ist wieder
+      \( f(x) = -0{,}0025x^3 + 0{,}1x^2 - 18x + 1252 \) mit \( f'(x) = -0{,}0075x^2 + 0{,}2x - 18 \). Wende das
+      Newton-Verfahren mit Startwert \( x_0 = 55 \) an (das entspricht dem Jahr 2045). Runde jeweils auf
+      4 Nachkommastellen. Nutze bei Bedarf den Taschenrechner unten rechts.</p>
+
+    <div class="grid md:grid-cols-3 gap-4 text-sm">
+      <div class="glass-panel p-4 bg-slate-900/60 space-y-2">
+        <p class="font-medium text-slate-200">Schritt 1: x₁</p>
+        <label class="text-xs text-slate-400 block">x₁ = x₀ − f(x₀)/f'(x₀) =</label>
+        <input id="ep-x1" type="number" step="0.0001" class="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1.5 font-mono">
+      </div>
+      <div class="glass-panel p-4 bg-slate-900/60 space-y-2">
+        <p class="font-medium text-slate-200">Schritt 2: x₂</p>
+        <label class="text-xs text-slate-400 block">x₂ = x₁ − f(x₁)/f'(x₁) =</label>
+        <input id="ep-x2" type="number" step="0.0001" class="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1.5 font-mono">
+      </div>
+      <div class="glass-panel p-4 bg-slate-900/60 space-y-2">
+        <p class="font-medium text-slate-200">Schritt 3: x₃</p>
+        <label class="text-xs text-slate-400 block">x₃ = x₂ − f(x₂)/f'(x₂) =</label>
+        <input id="ep-x3" type="number" step="0.0001" class="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1.5 font-mono">
+      </div>
+    </div>
+
+    <div>
+      <label class="text-xs text-slate-400 block mb-1">Wird Deutschland laut diesem Modell bis 2045 (x = 55) klimaneutral sein?</label>
+      <select id="ep-answer" class="bg-slate-800 border border-slate-700 rounded px-2 py-1.5 text-sm">
+        <option value="">bitte wählen…</option>
+        <option value="ja">Ja, die Emissionen sind 2045 bereits bei 0</option>
+        <option value="nein">Nein, die Nullstelle x* liegt erst nach 2045</option>
+      </select>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <button id="btn-check-ep" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Ergebnis prüfen</button>
+      <span id="ep-feedback" class="text-sm text-slate-400"></span>
+    </div>
+    <p id="ep-solution" class="hidden text-sm text-slate-300 glass-panel p-3 bg-slate-900/60">
+      Die Näherungswerte konvergieren gegen \( x^\ast \approx 59{,}76 \). Das entspricht dem Jahr
+      1990 + 59,76 ≈ 2050. Deutschland würde laut diesem Modell sein Klimaziel also <strong>um ca. 5 Jahre
+      verfehlen</strong>. (Zum Vergleich: \( f(55) \approx 148{,}56 > 0 \) — im Jahr 2045 wären die Emissionen
+      diesem Modell zufolge noch nicht auf 0 gesunken.)
+    </p>
+
+    <div id="ep-final-links" class="hidden pt-2 border-t border-slate-800 space-y-2">
+      <div class="flex flex-wrap items-center gap-3">
+        <a href="newtonverfahren-tabellenkalkulation.html"
+          class="px-4 py-2 rounded-lg bg-yellow-600 hover:bg-yellow-500 text-sm font-medium inline-flex items-center gap-2 text-slate-950">
+          Weiter zur Tabellenkalkulation (empfohlen) →
+        </a>
+        <a href="newtonverfahren-training.html"
+          class="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-600 text-sm font-medium inline-flex items-center gap-2">
+          Weiter zum Übungsmodul →
+        </a>
+      </div>
+      <p class="text-xs text-slate-500">Empfohlene Reihenfolge: erst Tabellenkalkulation, danach das Übungsmodul.</p>
+    </div>
+  </section>
+
+</main>
+
+<script src="progress-tracker.js"></script>
+<script src="calculator.js"></script>
+<script>
+  window.TOTAL_TASKS = 7;
+  ProgressTracker.init('newton-lernmodul');
+  // Wiederverwendbar: KaTeX auch auf dynamisch eingefügte Inhalte anwenden
+  // (renderMathInElement läuft sonst nur einmal beim initialen Laden).
+  window.renderMathIn = function (el) {
+    renderMathInElement(el, {
+      delimiters: [
+        {left: '\\(', right: '\\)', display: false},
+        {left: '$$', right: '$$', display: true}
+      ]
+    });
+  };
+  document.addEventListener('DOMContentLoaded', () => {
+    window.renderMathIn(document.body);
+    // Bereits erledigte Abschnitte beim Wiedereinstieg direkt freischalten.
+    if (ProgressTracker.isSolved('hinfuehrung')) document.getElementById('sec-2').classList.remove('hidden');
+    if (ProgressTracker.isSolved('simulation')) {
+      document.getElementById('sec-3').classList.remove('hidden');
+      document.getElementById('btn-sec2-next').classList.remove('hidden');
+    }
+    if (ProgressTracker.isSolved('herleitung')) {
+      document.getElementById('sec-4').classList.remove('hidden');
+      document.getElementById('btn-sec3-next').classList.remove('hidden');
+      CalculatorApp.showTrigger();
+    }
+    if (ProgressTracker.isSolved('beispiel')) {
+      document.getElementById('sec-4b').classList.remove('hidden');
+      document.getElementById('btn-sec4-next').classList.remove('hidden');
+    }
+    if (ProgressTracker.isSolved('aufgabe1')) {
+      document.getElementById('sec-4c').classList.remove('hidden');
+      document.getElementById('btn-sec4b-next').classList.remove('hidden');
+      document.getElementById('wt-insight').classList.remove('hidden');
+      document.getElementById('aufgabe1-tool').classList.remove('hidden');
+    }
+    if (ProgressTracker.isSolved('aufgabe2')) {
+      document.getElementById('sec-5').classList.remove('hidden');
+      document.getElementById('btn-sec4c-next').classList.remove('hidden');
+    }
+  });
+</script>
+
+<script>
+/* ============ Lückentext-Engine (wiederverwendbar) ============ */
+function setupChipGroup({ bankId, blankIds, checkBtnId, feedbackId, taskKey, onSolved }) {
+  const bank = document.getElementById(bankId);
+  const chips = [...bank.querySelectorAll('.word-chip')];
+  const blanks = blankIds.map((id) => document.querySelector(`[data-target="${id}"]`));
+  const checkBtn = document.getElementById(checkBtnId);
+  const feedback = document.getElementById(feedbackId);
+
+  chips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const target = blanks.find((b) => !b.dataset.filled);
+      if (!target) return;
+      target.textContent = chip.textContent;
+      target.dataset.filled = '1';
+      target.dataset.filledValue = chip.dataset.value;
+      chip.disabled = true;
+      chip.dataset.usedFor = target.dataset.target;
+    });
+  });
+
+  blanks.forEach((blank) => {
+    blank.addEventListener('click', () => {
+      if (!blank.dataset.filled) return;
+      const chip = chips.find((c) => c.dataset.usedFor === blank.dataset.target);
+      if (chip) {
+        chip.disabled = false;
+        delete chip.dataset.usedFor;
+      }
+      blank.textContent = '';
+      delete blank.dataset.filled;
+      delete blank.dataset.filledValue;
+      blank.classList.remove('correct', 'wrong');
+    });
+  });
+
+  checkBtn.addEventListener('click', () => {
+    if (blanks.some((b) => !b.dataset.filled)) {
+      feedback.textContent = 'Bitte fülle zuerst alle Lücken.';
+      feedback.className = 'text-sm text-amber-400';
+      return;
+    }
+    let allCorrect = true;
+    blanks.forEach((b) => {
+      const correct = b.dataset.filledValue === b.dataset.answer;
+      b.classList.toggle('correct', correct);
+      b.classList.toggle('wrong', !correct);
+      if (!correct) allCorrect = false;
+    });
+    if (allCorrect) {
+      feedback.textContent = 'Richtig! ✓';
+      feedback.className = 'text-sm text-emerald-400';
+      if (taskKey) ProgressTracker.solve(taskKey);
+      if (onSolved) onSolved();
+    } else {
+      feedback.textContent = 'Noch nicht ganz.';
+      feedback.className = 'text-sm text-amber-400';
+      setTimeout(() => {
+        blanks.forEach((b) => {
+          if (b.classList.contains('wrong')) {
+            const chip = chips.find((c) => c.dataset.usedFor === b.dataset.target);
+            if (chip) {
+              chip.disabled = false;
+              delete chip.dataset.usedFor;
+            }
+            b.textContent = '';
+            delete b.dataset.filled;
+            delete b.dataset.filledValue;
+            b.classList.remove('wrong');
+          }
+        });
+      }, 1400);
+    }
+  });
+}
+
+setupChipGroup({
+  bankId: 'chip-bank-step', blankIds: ['s1', 's2', 's3', 's4', 's5', 's6'],
+  checkBtnId: 'btn-check-step', feedbackId: 'step-feedback',
+});
+setupChipGroup({
+  bankId: 'chip-bank-sim', blankIds: ['b1', 'b2', 'b3'],
+  checkBtnId: 'btn-check-sim', feedbackId: 'sim-feedback', taskKey: 'simulation',
+  onSolved: () => document.getElementById('btn-sec2-next').classList.remove('hidden'),
+});
+setupChipGroup({
+  bankId: 'chip-bank-herl', blankIds: ['h0', 'hm', 'hs', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'h7'],
+  checkBtnId: 'btn-check-herl', feedbackId: 'herl-feedback', taskKey: 'herleitung',
+  onSolved: () => document.getElementById('btn-sec3-next').classList.remove('hidden'),
+});
+setupChipGroup({
+  bankId: 'chip-bank-g', blankIds: ['g1', 'g2', 'g3', 'g4'],
+  checkBtnId: 'btn-check-g', feedbackId: 'g-feedback', taskKey: 'aufgabe2',
+  onSolved: () => document.getElementById('btn-sec4c-next').classList.remove('hidden'),
+});
+
+/* ============ Aufgabe 1: Wertetabelle + Newton-Stepper (Abschnitt 4b) ============ */
+(function () {
+  const fa1 = (x) => x ** 5 - 10 * x ** 2 + 6 * x + 5;
+  const fpa1 = (x) => 5 * x ** 4 - 20 * x + 6;
+  const fmtDE = (n, d = 4) => n.toFixed(d).replace('.', ',');
+
+  document.getElementById('btn-check-wt').addEventListener('click', () => {
+    const inputs = [...document.querySelectorAll('#wertetabelle input[data-wt]')];
+    const allCorrect = inputs.every((inp) => {
+      const x = parseFloat(inp.dataset.wt);
+      const v = parseFloat(inp.value);
+      return !isNaN(v) && Math.abs(v - fa1(x)) < 0.1;
+    });
+    const fb = document.getElementById('wt-feedback');
+    if (allCorrect) {
+      fb.textContent = 'Richtig! ✓'; fb.className = 'text-sm text-emerald-400';
+      document.getElementById('wt-insight').classList.remove('hidden');
+      document.getElementById('aufgabe1-tool').classList.remove('hidden');
+    } else {
+      fb.textContent = 'Noch nicht ganz — prüfe deine Werte.'; fb.className = 'text-sm text-amber-400';
+    }
+  });
+
+  let lastConverged = null;
+
+  document.getElementById('a1-start').addEventListener('click', () => {
+    const x0 = parseFloat(document.getElementById('a1-x0').value);
+    const tbody = document.getElementById('a1-table-body');
+    tbody.innerHTML = '';
+    if (isNaN(x0)) return;
+
+    let x = x0;
+    lastConverged = null;
+    for (let n = 0; n < 8; n++) {
+      const fx = fa1(x);
+      const fpx = fpa1(x);
+      if (Math.abs(fpx) < 1e-6) break;
+      const xNext = x - fx / fpx;
+      const row = document.createElement('tr');
+      row.className = 'border-b border-slate-800/60';
+      row.innerHTML = `<td class="py-1 pr-3 font-mono">${n}</td>
+        <td class="py-1 pr-3 font-mono">${fmtDE(x)}</td>
+        <td class="py-1 pr-3 font-mono">${fmtDE(fx)}</td>
+        <td class="py-1 pr-3 font-mono">${fmtDE(fpx)}</td>
+        <td class="py-1 pr-3 font-mono text-emerald-400">${fmtDE(xNext)}</td>`;
+      tbody.appendChild(row);
+      if (Math.abs(xNext - x) < 0.00005) { lastConverged = xNext; x = xNext; break; }
+      x = xNext;
+      lastConverged = xNext;
+    }
+  });
+
+  document.getElementById('btn-check-a1').addEventListener('click', () => {
+    const v = parseFloat(document.getElementById('a1-result').value);
+    const fb = document.getElementById('a1-feedback');
+    if (lastConverged === null) {
+      fb.textContent = 'Starte zuerst das Newton-Verfahren.'; fb.className = 'text-sm text-amber-400';
+      return;
+    }
+    if (Math.abs(v - lastConverged) < 0.01) {
+      fb.textContent = 'Richtig! ✓'; fb.className = 'text-sm text-emerald-400';
+      ProgressTracker.solve('aufgabe1');
+      document.getElementById('btn-sec4b-next').classList.remove('hidden');
+    } else {
+      fb.textContent = 'Das stimmt noch nicht mit deiner eigenen Tabelle überein — prüfe die letzte Zeile.';
+      fb.className = 'text-sm text-amber-400';
+    }
+  });
+})();
+
+/* ============ Newton-Tool: interaktive Simulation ============ */
+(function () {
+  const canvas = document.getElementById('newton-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const warningBox = document.getElementById('newton-warning');
+  const tableBody = document.getElementById('newton-table-body');
+  const stepCounter = document.getElementById('step-counter');
+  const x0Slider = document.getElementById('x0-slider');
+  const x0Value = document.getElementById('x0-value');
+  const presetSelect = document.getElementById('fn-preset');
+  const customBox = document.getElementById('custom-coeffs');
+  const simLueckentext = document.getElementById('sim-lueckentext');
+
+  const PRESETS = {
+    preset1: { a: 0.3, b: 0, c: 1.5, d: 2 },
+    preset2: { a: -1 / 3, b: 1, c: 0, d: 1 },
+  };
+
+  let coeffs = { ...PRESETS.preset1 };
+  let xCurrent = null;
+  let history = [];
+  let totalSteps = 0;
+  let view = { xMin: -6, xMax: 6, yMin: -10, yMax: 10 };
+
+  function f(x) { return coeffs.a * x ** 3 + coeffs.b * x ** 2 + coeffs.c * x + coeffs.d; }
+  function fp(x) { return 3 * coeffs.a * x ** 2 + 2 * coeffs.b * x + coeffs.c; }
+  function fmtDE(n, d = 4) { return n.toFixed(d).replace('.', ','); }
+
+  function computeViewport(centerX) {
+    // Y-Bereich NICHT aus dem vollen Slider-Bereich (x∈[-6;6]) bestimmen,
+    // sondern aus einem schmalen Fenster UM DEN AKTUELLEN GESCHEHENSPUNKT
+    // herum (aktueller Punkt xCurrent bzw. der gewählte Startwert): Kubische
+    // Funktionen schießen an den Rändern des Sliders sonst so stark ins
+    // Extreme, dass das eigentliche Geschehen (Tangente, Nullstelle) auf einen
+    // winzigen Fleck zusammengequetscht wirkt (siehe Screenshot-Feedback: alles
+    // spielte sich in einem kleinen eingekreisten Bereich ab, der Rest der
+    // Fläche war "toter" Raum). Die Ansicht "folgt" so dem Geschehen wie eine
+    // Kamera, die x-Achse zeigt trotzdem immer den vollen Slider-Bereich.
+    const cx = (typeof centerX === 'number' && isFinite(centerX)) ? centerX : 0;
+    const halfWindow = 3;
+    const winMin = Math.max(view.xMin, cx - halfWindow);
+    const winMax = Math.min(view.xMax, cx + halfWindow);
+    let yMin = Infinity, yMax = -Infinity;
+    for (let x = winMin; x <= winMax; x += 0.08) {
+      const y = f(x);
+      if (isFinite(y)) { yMin = Math.min(yMin, y); yMax = Math.max(yMax, y); }
+    }
+    if (!isFinite(yMin) || !isFinite(yMax) || yMax - yMin < 1) { yMin = -5; yMax = 5; }
+    const pad = (yMax - yMin) * 0.2 || 2;
+    view.yMin = Math.max(yMin - pad, -80);
+    view.yMax = Math.min(yMax + pad, 80);
+  }
+
+  function px(x) { return ((x - view.xMin) / (view.xMax - view.xMin)) * W; }
+  function py(y) { return H - ((y - view.yMin) / (view.yMax - view.yMin)) * H; }
+
+  function drawScene(tangentPreview, extraPoint) {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#020617';
+    ctx.fillRect(0, 0, W, H);
+
+    // Gitter
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1;
+    for (let x = Math.ceil(view.xMin); x <= view.xMax; x++) {
+      ctx.beginPath(); ctx.moveTo(px(x), 0); ctx.lineTo(px(x), H); ctx.stroke();
+    }
+    const yStep = Math.max(1, Math.round((view.yMax - view.yMin) / 10));
+    for (let y = Math.ceil(view.yMin / yStep) * yStep; y <= view.yMax; y += yStep) {
+      ctx.beginPath(); ctx.moveTo(0, py(y)); ctx.lineTo(W, py(y)); ctx.stroke();
+    }
+
+    // Achsen
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, py(0)); ctx.lineTo(W, py(0)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px(0), 0); ctx.lineTo(px(0), H); ctx.stroke();
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '11px sans-serif';
+    for (let x = Math.ceil(view.xMin); x <= view.xMax; x++) {
+      if (x === 0) continue;
+      ctx.fillText(String(x), px(x) - 3, py(0) + 14);
+    }
+    for (let y = Math.ceil(view.yMin / yStep) * yStep; y <= view.yMax; y += yStep) {
+      if (y === 0) continue;
+      ctx.fillText(String(y), px(0) + 5, py(y) + 4);
+    }
+
+    // Funktionsgraph
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    let started = false;
+    for (let x = view.xMin; x <= view.xMax; x += 0.05) {
+      const y = f(x);
+      const X = px(x), Y = py(Math.max(view.yMin - 5, Math.min(view.yMax + 5, y)));
+      if (!started) { ctx.moveTo(X, Y); started = true; } else { ctx.lineTo(X, Y); }
+    }
+    ctx.stroke();
+
+    // vergangene Tangenten (verblasst)
+    history.forEach((h, i) => {
+      const alpha = 0.25 + 0.5 * ((i + 1) / history.length);
+      drawTangentLine(h.x, h.fx, h.fpx, `rgba(245, 158, 11, ${alpha.toFixed(2)})`);
+      drawPoint(h.x, h.fx, '#f59e0b');
+      drawPoint(h.xNext, 0, '#10b981', 3);
+    });
+
+    if (tangentPreview) {
+      drawTangentLine(tangentPreview.x, tangentPreview.fx, tangentPreview.fpx, '#facc15');
+    }
+
+    if (xCurrent !== null) {
+      drawPoint(xCurrent, f(xCurrent), '#ef4444', 4.5);
+    }
+
+    if (extraPoint) {
+      // Dünne Führungslinie von der x-Achse zum "fliegenden" Punkt, damit
+      // sichtbar bleibt, an welcher x-Stelle er gerade hochsteigt.
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.5)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(px(extraPoint.x), py(0));
+      ctx.lineTo(px(extraPoint.x), py(extraPoint.y));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      drawPoint(extraPoint.x, extraPoint.y, extraPoint.color || '#facc15', 5.5);
+    }
+  }
+
+  function drawTangentLine(x0, fx0, fpx0, color) {
+    // Echte Geradengleichung y = fx0 + fpx0*(x-x0) an den sichtbaren Bereich
+    // clippen, statt den y-Wert am festen Rand zu kappen (das würde die Gerade
+    // verzerren und sie nicht mehr tangential zur Kurve erscheinen lassen).
+    const yLow = view.yMin - 5, yHigh = view.yMax + 5;
+    let xa = view.xMin, xb = view.xMax;
+    let ya = fx0 + fpx0 * (xa - x0);
+    let yb = fx0 + fpx0 * (xb - x0);
+
+    if (Math.abs(fpx0) > 1e-9) {
+      if (ya < yLow) { xa = x0 + (yLow - fx0) / fpx0; ya = yLow; }
+      else if (ya > yHigh) { xa = x0 + (yHigh - fx0) / fpx0; ya = yHigh; }
+      if (yb < yLow) { xb = x0 + (yLow - fx0) / fpx0; yb = yLow; }
+      else if (yb > yHigh) { xb = x0 + (yHigh - fx0) / fpx0; yb = yHigh; }
+    }
+    xa = Math.max(view.xMin, Math.min(view.xMax, xa));
+    xb = Math.max(view.xMin, Math.min(view.xMax, xb));
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(px(xa), py(ya));
+    ctx.lineTo(px(xb), py(yb));
+    ctx.stroke();
+  }
+
+  function drawPoint(x, y, color, r = 4) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(px(x), py(y), r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function resetRun() {
+    history = [];
+    xCurrent = null;
+    warningBox.classList.add('hidden');
+    tableBody.innerHTML = '';
+    closeGuidedPanel();
+    drawScene();
+  }
+
+  function resetFunction() {
+    computeViewport(parseFloat(x0Slider.value));
+    resetRun();
+    totalSteps = 0;
+    stepCounter.textContent = `Schritte insgesamt: ${totalSteps}`;
+    btnStep.classList.add('hidden');
+    if (!ProgressTracker.isSolved('simulation')) {
+      simLueckentext.classList.add('hidden');
+    }
+  }
+
+  presetSelect.addEventListener('change', () => {
+    const val = presetSelect.value;
+    customBox.classList.toggle('hidden', val !== 'custom');
+    if (val === 'custom') {
+      coeffs = {
+        a: parseFloat(document.getElementById('coef-a').value) || 1,
+        b: parseFloat(document.getElementById('coef-b').value) || 0,
+        c: parseFloat(document.getElementById('coef-c').value) || 0,
+        d: parseFloat(document.getElementById('coef-d').value) || 0,
+      };
+    } else {
+      coeffs = { ...PRESETS[val] };
+    }
+    resetFunction();
+  });
+
+  ['coef-a', 'coef-b', 'coef-c', 'coef-d'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', () => {
+      if (presetSelect.value !== 'custom') return;
+      coeffs = {
+        a: parseFloat(document.getElementById('coef-a').value) || 0,
+        b: parseFloat(document.getElementById('coef-b').value) || 0,
+        c: parseFloat(document.getElementById('coef-c').value) || 0,
+        d: parseFloat(document.getElementById('coef-d').value) || 0,
+      };
+      resetFunction();
+    });
+  });
+
+  x0Slider.addEventListener('input', () => {
+    x0Value.textContent = fmtDE(parseFloat(x0Slider.value), 2);
+  });
+
+  let lastAppliedStart = null;
+  document.getElementById('btn-apply-x0').addEventListener('click', () => {
+    resetRun();
+    xCurrent = parseFloat(x0Slider.value);
+    lastAppliedStart = xCurrent;
+    computeViewport(xCurrent);
+    drawScene();
+    // Direkt weiterleiten in die Führung, statt eine separate "Tangente
+    // zeichnen"-Aktion zu verlangen: Vorher gab es zwei Buttons oben (Startwert
+    // übernehmen, dann Tangente zeichnen) und ohne Startwert führte "Tangente
+    // zeichnen" nur zu einer Fehlermeldung. Jetzt ist der Schritt-Button bis
+    // hierhin unsichtbar; ein Klick auf "Startwert übernehmen" schaltet ihn
+    // frei UND löst sofort den ersten Schritt aus.
+    btnStep.classList.remove('hidden');
+    advanceStep();
+  });
+
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    resetRun();
+    resetGuidedProgress();
+    btnStep.classList.add('hidden');
+  });
+
+  function performStep(fx, fpx) {
+    const xNext = xCurrent - fx / fpx;
+    history.push({ n: history.length, x: xCurrent, fx, fpx, xNext });
+    totalSteps++;
+
+    const row = document.createElement('tr');
+    row.className = 'border-b border-slate-800/60';
+    row.innerHTML = `<td class="py-1 pr-3 font-mono">${history.length - 1}</td>
+      <td class="py-1 pr-3 font-mono">${fmtDE(xCurrent)}</td>
+      <td class="py-1 pr-3 font-mono">${fmtDE(fx)}</td>
+      <td class="py-1 pr-3 font-mono">${fmtDE(fpx)}</td>
+      <td class="py-1 pr-3 font-mono text-emerald-400">${fmtDE(xNext)}</td>`;
+    tableBody.appendChild(row);
+
+    if (Math.abs(xNext) > 40 || !isFinite(xNext)) {
+      warningBox.textContent = 'Die Näherungswerte entfernen sich immer weiter von der Nullstelle — das Verfahren divergiert hier. Probiere einen anderen Startwert näher an der vermuteten Nullstelle.';
+      warningBox.classList.remove('hidden');
+    }
+
+    xCurrent = xNext;
+    computeViewport(xCurrent);
+    stepCounter.textContent = `Schritte insgesamt: ${totalSteps}`;
+    drawScene();
+
+    if (totalSteps >= 5) {
+      simLueckentext.classList.remove('hidden');
+    }
+  }
+
+  // Lässt einen Punkt von der x-Achse (Tangenten-Nullstelle) hoch/runter zum
+  // tatsächlichen Punkt auf dem Graphen "fliegen" — macht sichtbar, dass der
+  // neue Startwert x_{n+1} zwar aus dem Schnittpunkt der Tangente stammt,
+  // sein y-Wert aber vom echten Graphen f kommt.
+  function animateFlyingPoint({ x, fromY, toY, tangentPreview, duration = 700, onComplete }) {
+    const start = performance.now();
+    function frame(now) {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // easeInOutQuad
+      const y = fromY + (toY - fromY) * eased;
+      drawScene(tangentPreview || null, { x, y, color: '#facc15' });
+      if (t < 1) {
+        requestAnimationFrame(frame);
+      } else if (onComplete) {
+        onComplete();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // Wie performStep, aber lässt vorher den neuen Punkt animiert vom
+  // Tangenten-Schnittpunkt (y=0) zum echten Kurvenpunkt "hochfliegen".
+  function performStepAnimated(fx, fpx, callback) {
+    stepAnimating = true;
+    const xk = xCurrent;
+    const xNext = xk - fx / fpx;
+    const fNext = f(xNext);
+    animateFlyingPoint({
+      x: xNext, fromY: 0, toY: fNext, tangentPreview: { x: xk, fx, fpx }, duration: 550,
+      onComplete: () => {
+        performStep(fx, fpx);
+        stepAnimating = false;
+        if (callback) callback();
+      },
+    });
+  }
+
+  /* ---- Phase 1 "Entdecken": grafisch, mehrere Startwerte, keine Formeln ----
+     In localStorage persistiert, damit der Fortschritt einen Seiten-Reload
+     übersteht (z. B. wenn ein Schüler die Seite versehentlich neu lädt). Wer
+     die Einführung nochmal sehen will, nutzt den Link "Einführung erneut
+     durchgehen" (erscheint nach Abschluss) oder den "Zurücksetzen"-Button. */
+  const DISCOVER_MIN = 2;
+  const discoverKey = 'discover-points::newton-lernmodul';
+  const mathKey = 'math-done::newton-lernmodul';
+  const firstStepKey = 'first-discover-seen::newton-lernmodul';
+  let discoverStartsExplored = new Set(JSON.parse(localStorage.getItem(discoverKey) || '[]'));
+  let mathDone = localStorage.getItem(mathKey) === '1';
+  let firstDiscoverStepSeen = localStorage.getItem(firstStepKey) === '1';
+  let guidedOpen = false;
+  // Schützt vor überlappenden Schritten: Klickt man "Nächster Schritt" schneller
+  // als die 550ms-Flieg-Animation dauert, würde performStepAnimated sonst ein
+  // zweites Mal mit dem noch alten (nicht aktualisierten) xCurrent starten —
+  // das führte zu chaotisch springenden, scheinbar "divergierenden" Werten,
+  // obwohl die Mathematik dahinter stabil konvergiert (per Testrechnung
+  // bestätigt: 20 durchgehende, korrekt getimte Schritte laufen sauber gegen
+  // die Nullstelle). Ohne Regler-Bewegung reproduziert von der Lehrkraft durch
+  // schnelles wiederholtes Klicken auf "Nächster Schritt".
+  let stepAnimating = false;
+  const guidedPanel = document.getElementById('guided-panel');
+  const btnStep = document.getElementById('btn-step');
+  const btnReplayIntro = document.getElementById('btn-replay-intro');
+
+  function closeGuidedPanel() {
+    guidedOpen = false;
+    guidedPanel.classList.add('hidden');
+    guidedPanel.innerHTML = '';
+  }
+
+  // Macht ein neu erschienenes/aktualisiertes Anleitungs-Panel unübersehbar:
+  // scrollt es in die Mitte und lässt es kurz pulsieren. Ohne das war nicht
+  // klar, dass nach dem Klick auf "Tangente zeichnen" unten ein neuer Schritt
+  // mit einem WEITEREN Button erschienen ist — wirkte wie ein Hänger.
+  function drawAttentionTo(el) {
+    el.classList.remove('hidden');
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('panel-pulse');
+    void el.offsetWidth; // Reflow erzwingen, damit die Animation bei Wiederholung neu startet
+    el.classList.add('panel-pulse');
+  }
+
+  function updateStepButtonLabel() {
+    if (!discoverDone()) btnStep.textContent = 'Tangente zeichnen →';
+    else if (!mathDone) btnStep.textContent = 'Weiter →';
+    else btnStep.textContent = 'Nächster Schritt →';
+    if (btnReplayIntro) btnReplayIntro.classList.toggle('hidden', !mathDone);
+  }
+
+  // "Zurücksetzen" (und der Link "Einführung erneut durchgehen") geben den
+  // Erarbeitungsmodus (Entdecken + Mathematisierung) wieder frei, damit man
+  // ihn erneut durchspielen kann (z. B. für eine neue Klasse oder zum
+  // Wiederholen) — vorher blieb er nach dem Zurücksetzen dauerhaft "erledigt".
+  function resetGuidedProgress() {
+    discoverStartsExplored = new Set();
+    mathDone = false;
+    firstDiscoverStepSeen = false;
+    localStorage.removeItem(discoverKey);
+    localStorage.removeItem(mathKey);
+    localStorage.removeItem(firstStepKey);
+    closeGuidedPanel();
+    document.getElementById('step-lueckentext').classList.add('hidden');
+    updateStepButtonLabel();
+  }
+
+  if (btnReplayIntro) {
+    btnReplayIntro.addEventListener('click', () => {
+      resetRun();
+      resetGuidedProgress();
+      btnStep.classList.add('hidden');
+      document.getElementById('newton-canvas').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
+
+  function discoverDone() { return discoverStartsExplored.size >= DISCOVER_MIN; }
+
+  // Beim allerersten "Tangente zeichnen"-Klick: ausführliche Schritt-für-
+  // Schritt-Erklärung (Schritt 1–4) statt der knappen Caption, inkl.
+  // "fliegendem Punkt" vom Tangenten-Schnittpunkt zum echten Kurvenpunkt.
+  function openFirstDiscoverStep(fx, fpx, x0Used) {
+    guidedOpen = true;
+    guidedPanel.classList.remove('hidden');
+    const xNext = x0Used - fx / fpx;
+
+    function finish() {
+      firstDiscoverStepSeen = true;
+      localStorage.setItem(firstStepKey, '1');
+      closeGuidedPanel();
+      performStep(fx, fpx);
+      if (lastAppliedStart !== null) {
+        const rounded = Math.round(lastAppliedStart * 2) / 2;
+        discoverStartsExplored.add(rounded);
+        localStorage.setItem(discoverKey, JSON.stringify([...discoverStartsExplored]));
+      }
+      document.getElementById('step-lueckentext').classList.remove('hidden');
+      showDiscoverCaption(x0Used, xCurrent, false);
+    }
+
+    function shell(stageLabel, bodyHtml) {
+      guidedPanel.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-amber-300 uppercase tracking-wide">Erstes Kennenlernen · ${stageLabel}</span>
+          <button id="fds-skip" class="text-xs text-slate-500 hover:text-slate-300 underline">Überspringen</button>
+        </div>
+        ${bodyHtml}
+      `;
+      window.renderMathIn(guidedPanel);
+      document.getElementById('fds-skip').addEventListener('click', finish);
+      drawAttentionTo(guidedPanel);
+    }
+
+    // Wichtig: Jede Stufe zeigt NUR das Ergebnis der VORHERIGEN Stufe (bzw. noch
+    // gar nichts Neues) — die eigene Aktion (die der Button-Text ankündigt)
+    // passiert erst, wenn der Button dieser Stufe geklickt wird. Vorher war die
+    // Zeichnung schon fertig, BEVOR der beschreibende Button überhaupt sichtbar
+    // war ("Schnittpunkt markieren" erschien erst, nachdem der Punkt schon
+    // markiert war) — das wirkte wie ein Schritt Verzug (Lehrkraft-Feedback).
+    function stage1() {
+      shell('Schritt 1 von 4 · Die Tangente anlegen', `
+        <p class="text-sm text-slate-300">Du stehst bei \\(x_0 = ${fmtDE(x0Used, 2)}\\). Die Nullstelle direkt
+          auszurechnen ist bei Grad 3 schwer — deshalb nutzen wir einen Trick: Wir legen die
+          <strong>Tangente</strong> an den Graphen von f in diesem Punkt an. In der Nähe von \\(x_0\\) verläuft
+          die Tangente fast genauso wie der Graph selbst — und die Nullstelle einer Geraden kannst du immer
+          berechnen.</p>
+        <button id="fds-next1" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-medium">Tangente einzeichnen →</button>
+      `);
+      drawScene(); // noch keine Tangente — die zeichnet erst der Klick auf den Button
+      document.getElementById('fds-next1').addEventListener('click', () => {
+        drawScene({ x: x0Used, fx, fpx });
+        stage2();
+      });
+    }
+
+    function stage2() {
+      shell('Schritt 2 von 4 · Schnittpunkt mit der x-Achse', `
+        <p class="text-sm text-slate-300">Jetzt schauen wir, wo <strong>diese Tangente</strong> die x-Achse
+          schneidet — nicht, wo der Graph von f sie schneidet (das wissen wir ja noch nicht!). Weil die
+          Tangente dem Graphen in der Nähe von \\(x_0\\) so ähnlich ist, liegt ihr Schnittpunkt meist näher an
+          der gesuchten Nullstelle als \\(x_0\\) selbst.</p>
+        <button id="fds-next2" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-medium">Schnittpunkt markieren →</button>
+      `);
+      drawScene({ x: x0Used, fx, fpx }); // Tangente bleibt sichtbar, Schnittpunkt noch nicht markiert
+      document.getElementById('fds-next2').addEventListener('click', () => {
+        drawScene({ x: x0Used, fx, fpx }, { x: xNext, y: 0, color: '#10b981' });
+        stage3();
+      });
+    }
+
+    function stage3() {
+      shell('Schritt 3 von 4 · Diesen x-Wert auf dem Graphen finden', `
+        <p class="text-sm text-slate-300">Der Schnittpunkt liegt bei \\(x_1 \\approx ${fmtDE(xNext, 2)}\\) auf
+          der x-Achse — aber unser nächster Ausgangspunkt braucht auch einen y-Wert, nämlich \\(f(x_1)\\).
+          Schauen wir, wo dieser x-Wert wirklich auf dem Graphen liegt:</p>
+        <button id="fds-next3" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-medium">Punkt zum Graphen bewegen →</button>
+      `);
+      drawScene({ x: x0Used, fx, fpx }, { x: xNext, y: 0, color: '#10b981' });
+      document.getElementById('fds-next3').addEventListener('click', (e) => {
+        e.target.disabled = true;
+        animateFlyingPoint({
+          x: xNext, fromY: 0, toY: f(xNext), tangentPreview: { x: x0Used, fx, fpx }, duration: 900,
+          onComplete: stage4,
+        });
+      });
+    }
+
+    function stage4() {
+      shell('Schritt 4 von 4 · Neuer Startwert', `
+        <p class="text-sm text-slate-300">Genau dieser Punkt — \\((x_1 \\mid f(x_1))\\) — ist unser neuer
+          Ausgangspunkt. Von hier aus können wir wieder eine Tangente anlegen und denselben Vorgang
+          wiederholen, um noch näher an die Nullstelle zu kommen.</p>
+        <button id="fds-done" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Verstanden, weiter →</button>
+      `);
+      drawScene({ x: x0Used, fx, fpx }, { x: xNext, y: f(xNext), color: '#ef4444' });
+      document.getElementById('fds-done').addEventListener('click', finish);
+    }
+
+    stage1();
+  }
+
+  function showDiscoverCaption(x0Used, xNext, wasChained) {
+    guidedOpen = false; // rein informativ, blockiert nichts
+    guidedPanel.classList.remove('hidden');
+    const remaining = DISCOVER_MIN - discoverStartsExplored.size;
+    const chainNote = wasChained
+      ? `<p class="text-sm text-slate-300">Du hast direkt weitergemacht: Der neue Punkt von eben
+          (${fmtDE(x0Used, 2)}) diente hier selbst wieder als Startwert für die nächste Tangente. Genau so
+          funktioniert das Newton-Verfahren — <strong>der jeweils neue Schnittpunkt mit der x-Achse wird zum
+          nächsten Startwert</strong>, an dem wieder eine Tangente angelegt wird. Wiederholt man das mehrmals,
+          kommt man der Nullstelle Schritt für Schritt immer näher.</p>`
+      : `<p class="text-sm text-slate-300">Wichtig zu wissen: Klickst du jetzt direkt nochmal auf
+          „Tangente zeichnen" (ohne den Regler zu bewegen), wird genau dieser neue Punkt
+          (${fmtDE(xNext, 2)}) zum nächsten Startwert — wir legen dort die nächste Tangente an. Wiederholt man
+          das mehrmals, kommt man der Nullstelle immer näher. Probier das gleich mal aus!</p>`;
+    guidedPanel.innerHTML = `
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-amber-300 uppercase tracking-wide">Entdecken · Startwert ≈ ${fmtDE(x0Used, 2)}</span>
+      </div>
+      <p class="text-sm text-slate-300">Die Tangente im Punkt \\((x_n \\mid f(x_n))\\) trifft die x-Achse bei
+        \\(x_{n+1} \\approx ${fmtDE(xNext, 2)}\\) <span class="text-emerald-400">(grüner Punkt)</span>. Schau dir den
+        Graphen an: Dieser Punkt liegt schon näher an der Nullstelle — dort, wo die blaue Kurve die x-Achse
+        schneidet — als der <span class="text-red-400">vorherige Punkt</span>.</p>
+      ${chainNote}
+      ${remaining > 0
+        ? `<p class="text-sm text-amber-300">Probiere jetzt auch noch ${remaining === 1 ? 'einen komplett anderen Startwert' : `${remaining} weitere, komplett andere Startwerte`} aus: Regler bewegen → „Startwert übernehmen" → „Tangente zeichnen". So siehst du, dass das Verfahren von ganz unterschiedlichen Punkten aus funktioniert.</p>`
+        : `<p class="text-sm text-emerald-400">Das Prinzip hast du jetzt an mehreren Startwerten gesehen! ✓</p>
+           <button id="btn-to-math" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-medium">Weiter zur Mathematisierung →</button>`}
+    `;
+    window.renderMathIn(guidedPanel);
+    updateStepButtonLabel();
+    if (remaining <= 0) {
+      document.getElementById('btn-to-math').addEventListener('click', () => {
+        if (xCurrent === null) { closeGuidedPanel(); return; }
+        const fx = f(xCurrent), fpx = fp(xCurrent);
+        if (Math.abs(fpx) < 1e-6) { closeGuidedPanel(); return; }
+        openMathStep(fx, fpx);
+      });
+    }
+  }
+
+  /* ---- Phase 2 "Mathematisierung": einmal ausführlich formalisieren ---- */
+  function openMathStep(fx, fpx) {
+    guidedOpen = true;
+    guidedPanel.classList.remove('hidden');
+    const xk = xCurrent;
+    const xNext = xk - fx / fpx;
+
+    renderStage1();
+
+    function shell(stageLabel, bodyHtml) {
+      guidedPanel.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-indigo-300 uppercase tracking-wide">Mathematisierung · ${stageLabel}</span>
+          <button id="guided-skip" class="text-xs text-slate-500 hover:text-slate-300 underline">Überspringen</button>
+        </div>
+        ${bodyHtml}
+      `;
+      window.renderMathIn(guidedPanel);
+      drawAttentionTo(guidedPanel);
+      document.getElementById('guided-skip').addEventListener('click', () => {
+        mathDone = true;
+        localStorage.setItem(mathKey, '1');
+        closeGuidedPanel();
+        performStep(fx, fpx);
+        updateStepButtonLabel();
+      });
+    }
+
+    function renderStage1() {
+      shell('Funktionswert & Steigung berechnen', `
+        <p class="text-sm text-slate-300">Wir formalisieren jetzt, was du gerade grafisch gesehen hast. Wir stehen
+          bei \\( x_0 = ${fmtDE(xk, 2)} \\). Bevor wir die Tangentengleichung aufschreiben können, brauchen wir den
+          Funktionswert und die Steigung an dieser Stelle.</p>
+        <div class="grid sm:grid-cols-2 gap-3 text-sm">
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">f(x₀) =</label>
+            <input id="guided-fx" type="number" step="0.0001" class="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1.5 font-mono">
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">f'(x₀) =</label>
+            <input id="guided-fpx" type="number" step="0.0001" class="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1.5 font-mono">
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <button id="guided-check1" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Prüfen</button>
+          <span id="guided-fb1" class="text-sm text-slate-400"></span>
+        </div>
+      `);
+      document.getElementById('guided-check1').addEventListener('click', () => {
+        const v1 = parseFloat(document.getElementById('guided-fx').value);
+        const v2 = parseFloat(document.getElementById('guided-fpx').value);
+        const fb = document.getElementById('guided-fb1');
+        if (Math.abs(v1 - fx) < 0.02 && Math.abs(v2 - fpx) < 0.02) {
+          fb.textContent = 'Richtig! ✓'; fb.className = 'text-sm text-emerald-400';
+          setTimeout(renderStage2, 500);
+        } else {
+          fb.textContent = 'Noch nicht ganz — setze x₀ in f bzw. f\' ein.'; fb.className = 'text-sm text-amber-400';
+        }
+      });
+    }
+
+    function renderStage2() {
+      shell('Tangentengleichung aufstellen', `
+        <p class="text-sm text-slate-300">Jetzt setzen wir die Werte in die Tangentengleichung
+          \\( y = f(x_0) + f'(x_0)\\cdot(x - x_0) \\) ein:</p>
+        <p class="text-center text-base py-1">\\( y = ${fmtDE(fx, 2)} + (${fmtDE(fpx, 2)})\\cdot(x - (${fmtDE(xk, 2)})) \\)</p>
+        <p class="text-sm text-slate-300">Genau diese Gerade hast du gerade schon gesehen. Wir suchen ihren
+          Schnittpunkt mit der x-Achse — <strong>nicht</strong> den von f! Weil die Tangente den Graphen von f in
+          der Nähe von \\(x_0\\) sehr gut annähert, liegt ihr Schnittpunkt mit der x-Achse meist näher an der
+          gesuchten Nullstelle \\(x^\\ast\\) als \\(x_0\\) selbst.</p>
+        <button id="guided-next2" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-medium">Weiter →</button>
+      `);
+      drawScene({ x: xk, fx, fpx });
+      document.getElementById('guided-next2').addEventListener('click', renderStage3);
+    }
+
+    function renderStage3() {
+      shell('Schnittpunkt mit der x-Achse berechnen', `
+        <p class="text-sm text-slate-300">Setze \\(y = 0\\) und löse nach x auf — das ist unsere neue Näherung
+          \\(x_1\\):</p>
+        <div class="flex items-center gap-3 flex-wrap">
+          <label class="text-xs text-slate-400">x₁ = x₀ − f(x₀)/f'(x₀) =</label>
+          <input id="guided-xnext" type="number" step="0.0001" class="w-40 bg-slate-800 border border-slate-700 rounded px-2 py-1.5 font-mono">
+          <button id="guided-check3" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Prüfen</button>
+          <span id="guided-fb3" class="text-sm text-slate-400"></span>
+        </div>
+      `);
+      drawScene({ x: xk, fx, fpx });
+      document.getElementById('guided-check3').addEventListener('click', () => {
+        const v = parseFloat(document.getElementById('guided-xnext').value);
+        const fb = document.getElementById('guided-fb3');
+        if (Math.abs(v - xNext) < 0.02) {
+          fb.textContent = 'Richtig! ✓'; fb.className = 'text-sm text-emerald-400';
+          setTimeout(renderStage4, 500);
+        } else {
+          fb.textContent = 'Noch nicht ganz.'; fb.className = 'text-sm text-amber-400';
+        }
+      });
+    }
+
+    function renderStage4() {
+      shell('Zusammenfassung', `
+        <p class="text-sm text-slate-300">\\( x_1 = ${fmtDE(xNext, 2)} \\) ist unsere neue, meist bessere
+          Näherung — genau das, was du eben grafisch gesehen hast. Diesen kompletten Vorgang — Tangente
+          aufstellen, ihre Nullstelle berechnen, damit weitermachen — wiederholen wir jetzt einfach immer
+          wieder. Genau das ist die Iterationsvorschrift in Aktion.</p>
+        <button id="guided-apply" class="px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 text-sm font-medium">Weiter im normalen Tempo →</button>
+      `);
+      document.getElementById('guided-apply').addEventListener('click', () => {
+        mathDone = true;
+        localStorage.setItem(mathKey, '1');
+        closeGuidedPanel();
+        performStep(fx, fpx);
+        updateStepButtonLabel();
+      });
+    }
+  }
+
+  function advanceStep() {
+    if (guidedOpen || stepAnimating) return;
+    if (xCurrent === null) {
+      warningBox.textContent = 'Bitte zuerst einen Startwert übernehmen.';
+      warningBox.classList.remove('hidden');
+      return;
+    }
+    const fx = f(xCurrent);
+    const fpx = fp(xCurrent);
+
+    if (Math.abs(fpx) < 1e-6) {
+      warningBox.textContent = `Die Tangente bei x ≈ ${fmtDE(xCurrent, 2)} verläuft waagrecht (f'(xₙ) ≈ 0) — sie schneidet die x-Achse nie. Wähle einen anderen Startwert.`;
+      warningBox.classList.remove('hidden');
+      drawScene();
+      return;
+    }
+    warningBox.classList.add('hidden');
+
+    if (!discoverDone()) {
+      const x0Used = xCurrent;
+      const wasChained = lastAppliedStart === null || x0Used !== lastAppliedStart;
+      if (!firstDiscoverStepSeen && !wasChained) {
+        openFirstDiscoverStep(fx, fpx, x0Used);
+        return;
+      }
+      performStepAnimated(fx, fpx, () => {
+        // Nur echte, frisch über "Startwert übernehmen" gewählte Startpunkte zählen
+        // als "verschiedene Startwerte" — sonst würde bloßes Weiterklicken (Verketten)
+        // fälschlich als mehrfaches Ausprobieren durchgehen.
+        if (lastAppliedStart !== null) {
+          const rounded = Math.round(lastAppliedStart * 2) / 2;
+          discoverStartsExplored.add(rounded);
+          localStorage.setItem(discoverKey, JSON.stringify([...discoverStartsExplored]));
+        }
+        showDiscoverCaption(x0Used, xCurrent, wasChained);
+      });
+    } else if (!mathDone) {
+      openMathStep(fx, fpx);
+    } else {
+      performStep(fx, fpx);
+    }
+  }
+
+  btnStep.addEventListener('click', advanceStep);
+
+  updateStepButtonLabel();
+  computeViewport(parseFloat(x0Slider.value));
+  drawScene();
+})();
+
+/* ============ Beispielaufgabe (Abschnitt 4) ============ */
+(function () {
+  const a = 0.3, b = 0, c = 1.5, d = 2;
+  const f = (x) => a * x ** 3 + b * x ** 2 + c * x + d;
+  const fp = (x) => 3 * a * x ** 2 + 2 * b * x + c;
+  const x0 = -2;
+  const x1 = x0 - f(x0) / fp(x0);
+  const x2 = x1 - f(x1) / fp(x1);
+
+  document.getElementById('btn-check-beispiel').addEventListener('click', () => {
+    const v1 = parseFloat(document.getElementById('ex-x1').value);
+    const v2 = parseFloat(document.getElementById('ex-x2').value);
+    const feedback = document.getElementById('beispiel-feedback');
+    const ok1 = Math.abs(v1 - x1) < 0.001;
+    const ok2 = Math.abs(v2 - x2) < 0.001;
+    if (ok1 && ok2) {
+      feedback.textContent = 'Beide Werte korrekt! ✓';
+      feedback.className = 'text-sm text-emerald-400';
+      ProgressTracker.solve('beispiel');
+      document.getElementById('btn-sec4-next').classList.remove('hidden');
+      CalculatorApp.showTrigger();
+    } else {
+      feedback.textContent = 'Noch nicht ganz — prüfe deine Rechnung (4 Nachkommastellen).';
+      feedback.className = 'text-sm text-amber-400';
+    }
+  });
+})();
+
+/* ============ Einstiegsproblem lösen (Abschnitt 4d) ============ */
+(function () {
+  const f = (x) => -0.0025 * x ** 3 + 0.1 * x ** 2 - 18 * x + 1252;
+  const fp = (x) => -0.0075 * x ** 2 + 0.2 * x - 18;
+  const x0 = 55;
+  const x1 = x0 - f(x0) / fp(x0);
+  const x2 = x1 - f(x1) / fp(x1);
+  const x3 = x2 - f(x2) / fp(x2);
+
+  document.getElementById('btn-check-ep').addEventListener('click', () => {
+    const v1 = parseFloat(document.getElementById('ep-x1').value);
+    const v2 = parseFloat(document.getElementById('ep-x2').value);
+    const v3 = parseFloat(document.getElementById('ep-x3').value);
+    const answer = document.getElementById('ep-answer').value;
+    const feedback = document.getElementById('ep-feedback');
+    const ok1 = Math.abs(v1 - x1) < 0.001;
+    const ok2 = Math.abs(v2 - x2) < 0.001;
+    const ok3 = Math.abs(v3 - x3) < 0.001;
+    const okAnswer = answer === 'nein';
+    if (ok1 && ok2 && ok3 && okAnswer) {
+      feedback.textContent = 'Richtig! ✓';
+      feedback.className = 'text-sm text-emerald-400';
+      document.getElementById('ep-solution').classList.remove('hidden');
+      ProgressTracker.solve('einstieg');
+      document.getElementById('ep-final-links').classList.remove('hidden');
+      CalculatorApp.hideTrigger();
+    } else if (!answer) {
+      feedback.textContent = 'Bitte auch die Frage oben beantworten.';
+      feedback.className = 'text-sm text-amber-400';
+    } else {
+      feedback.textContent = 'Noch nicht ganz — prüfe deine Rechnung (4 Nachkommastellen) und deine Antwort.';
+      feedback.className = 'text-sm text-amber-400';
+    }
+  });
+})();
+
+// Füllt für eine Lückentext-Gruppe alle Lücken mit der jeweils richtigen
+// Antwort (per Chip-Klick, wie ein Schüler es auch täte) — genutzt von der
+// geheimen Lösen-Taste, damit man sieht, wie die korrekte Lösung aussieht.
+function fillChipBlanks(bankId, blankIds) {
+  const bank = document.getElementById(bankId);
+  if (!bank) return;
+  blankIds.forEach((id) => {
+    const blank = document.querySelector(`[data-target="${id}"]`);
+    if (!blank || blank.dataset.filled) return;
+    const answer = blank.dataset.answer;
+    const chip = [...bank.querySelectorAll('.word-chip')].find((c) => c.dataset.value === answer && !c.disabled);
+    if (chip) chip.click();
+  });
+}
+
+document.addEventListener('solve-all-tasks', () => {
+  ['sec-2', 'sec-3', 'sec-4', 'sec-4b', 'sec-4c', 'sec-4d'].forEach((id) => unlockSection(id));
+  ProgressTracker.solve('hinfuehrung');
+
+  document.getElementById('step-lueckentext').classList.remove('hidden');
+  fillChipBlanks('chip-bank-step', ['s1', 's2', 's3', 's4', 's5', 's6']);
+  document.getElementById('btn-check-step').click();
+
+  document.getElementById('sim-lueckentext').classList.remove('hidden');
+  fillChipBlanks('chip-bank-sim', ['b1', 'b2', 'b3']);
+  document.getElementById('btn-check-sim').click();
+
+  fillChipBlanks('chip-bank-herl', ['h0', 'hm', 'hs', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'h7']);
+  document.getElementById('btn-check-herl').click();
+
+  document.getElementById('ex-x1').value = '-1.3333';
+  document.getElementById('ex-x2').value = '-1.1039';
+  document.getElementById('btn-check-beispiel').click();
+
+  const wtVals = { '-1': -12, '-0.5': -0.53125, '0.5': 5.53125, '1': 2, '1.5': -0.90625, '2': 9 };
+  document.querySelectorAll('#wertetabelle input[data-wt]').forEach((inp) => { inp.value = wtVals[inp.dataset.wt]; });
+  document.getElementById('btn-check-wt').click();
+  document.getElementById('a1-x0').value = '-0.3';
+  document.getElementById('a1-start').click();
+  const a1Rows = document.querySelectorAll('#a1-table-body tr');
+  if (a1Rows.length) {
+    document.getElementById('a1-result').value = a1Rows[a1Rows.length - 1].querySelectorAll('td')[4].textContent.replace(',', '.');
+  }
+  document.getElementById('btn-check-a1').click();
+
+  fillChipBlanks('chip-bank-g', ['g1', 'g2', 'g3', 'g4']);
+  document.getElementById('btn-check-g').click();
+
+  document.getElementById('ep-x1').value = '60.0042';
+  document.getElementById('ep-x2').value = '59.7576';
+  document.getElementById('ep-x3').value = '59.7570';
+  document.getElementById('ep-answer').value = 'nein';
+  document.getElementById('btn-check-ep').click();
+});
+</script>
+
+</body>
+</html>
+

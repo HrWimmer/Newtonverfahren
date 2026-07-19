@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trainingsmodul: Newton-Verfahren üben</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="calculator.css">
+<style>
+  body { background:#020617; }
+  .glass-panel { background: rgba(15,23,42,0.4); border: 1px solid rgb(30,41,59); border-radius: 1rem; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .section-visible { animation: fadeIn .5s ease; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(8px);} to {opacity:1; transform:translateY(0);} }
+  .task-solved { outline: 2px solid #10b981; outline-offset: 3px; }
+  #sticky-progress { position: sticky; top:0; z-index:50; backdrop-filter: blur(6px); }
+  .match-item.selected { outline: 2px solid #3b82f6; }
+  .match-item.assigned { border-color:#3b82f6; }
+  input[type="checkbox"] { touch-action: manipulation; }
+  button, select, a, .match-item { touch-action: manipulation; }
+</style>
+</head>
+<body class="text-slate-100 min-h-screen">
+
+<div id="sticky-progress" class="bg-slate-950/90 border-b border-slate-800 px-4 py-2">
+  <div class="max-w-5xl mx-auto flex items-center gap-3">
+    <span class="text-xs text-slate-400 whitespace-nowrap">Fortschritt</span>
+    <div class="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden">
+      <div id="progress-bar-fill" class="h-full bg-blue-500 transition-all" style="width:0%"></div>
+    </div>
+    <span id="progress-count" class="text-xs text-slate-400 whitespace-nowrap">0 / 7</span>
+  </div>
+</div>
+
+<main class="max-w-5xl mx-auto px-4 py-8 space-y-10">
+
+  <header class="space-y-2">
+    <div class="flex items-center justify-between flex-wrap gap-2">
+      <span class="inline-block px-3 py-1 rounded-full bg-blue-600/20 text-blue-400 text-xs font-semibold tracking-wide">TRAININGSMODUL · M 11.5</span>
+      <div class="flex items-center gap-3">
+        <a href="newtonverfahren-lernmodul.html" class="text-xs text-slate-400 hover:text-slate-200 underline">← zurück zum Lernmodul</a>
+        <a href="index.html" class="text-xs text-slate-400 hover:text-slate-200 underline">← zurück zur Übersicht</a>
+      </div>
+    </div>
+    <h1 class="text-3xl md:text-4xl font-bold">Newton-Verfahren üben</h1>
+    <p class="text-slate-400">Vom geführten Beispiel bis zur Profi-Aufgabe</p>
+  </header>
+
+  <!-- ============ a) LERNAUFGABE ============ -->
+  <section class="glass-panel p-5 md:p-7 space-y-4">
+    <h2 class="text-xl font-semibold text-blue-400">A · Lernaufgabe (kleinschrittig)</h2>
+    <p class="text-sm text-slate-300">Gegeben: \( f(x) = x^3 - 2x - 5 \), \( f'(x) = 3x^2 - 2 \), Startwert
+      \( x_0 = 2 \). Berechne Schritt für Schritt.</p>
+
+    <div class="grid sm:grid-cols-3 gap-3 text-sm">
+      <div>
+        <label class="text-xs text-slate-400 block mb-1">f(x₀) =</label>
+        <input id="la-f" type="number" step="0.0001" class="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1.5 font-mono">
+      </div>
+      <div>
+        <label class="text-xs text-slate-400 block mb-1">f'(x₀) =</label>
+        <input id="la-fp" type="number" step="0.0001" class="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1.5 font-mono">
+      </div>
+      <div>
+        <label class="text-xs text-slate-400 block mb-1">x₁ =</label>
+        <input id="la-x1" type="number" step="0.0001" class="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1.5 font-mono">
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3 flex-wrap">
+      <button id="btn-check-la" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Prüfen</button>
+      <span id="la-feedback" class="text-sm text-slate-400"></span>
+      <button id="btn-toggle-solution" class="ml-auto text-xs text-blue-400 hover:text-blue-300 underline">Musterlösung anzeigen</button>
+    </div>
+    <div id="la-solution" class="hidden text-sm text-slate-300 glass-panel p-3 bg-slate-900/60 space-y-1">
+      <p>f(2) = 2³ − 2·2 − 5 = 8 − 4 − 5 = <strong>−1</strong></p>
+      <p>f'(2) = 3·2² − 2 = 12 − 2 = <strong>10</strong></p>
+      <p>x₁ = x₀ − f(x₀)/f'(x₀) = 2 − (−1)/10 = 2 + 0,1 = <strong>2,1000</strong></p>
+    </div>
+  </section>
+
+  <!-- ============ b) NORMALÜBUNG ============ -->
+  <section class="glass-panel p-5 md:p-7 space-y-5">
+    <h2 class="text-xl font-semibold text-blue-400">B · Normalübung (steigende Schwierigkeit)</h2>
+
+    <div class="glass-panel p-4 bg-slate-900/60 space-y-2 text-sm">
+      <p class="font-medium text-slate-200">B1 · Zweiter Schritt</p>
+      <p class="text-slate-300">Setze die Rechnung von oben fort: Berechne mit \( x_1 = 2{,}1 \) den nächsten
+        Näherungswert \( x_2 \) für \( f(x) = x^3 - 2x - 5 \) (4 Nachkommastellen).</p>
+      <div class="flex items-center gap-3 flex-wrap">
+        <input id="n1-x2" type="number" step="0.0001" placeholder="x₂ =" class="w-40 bg-slate-800 border border-slate-700 rounded px-2 py-1.5 font-mono">
+        <button data-check="n1" class="btn-check-normal px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Prüfen</button>
+        <span id="n1-feedback" class="text-sm text-slate-400"></span>
+      </div>
+    </div>
+
+    <div class="glass-panel p-4 bg-slate-900/60 space-y-2 text-sm">
+      <p class="font-medium text-slate-200">B2 · Eigene Rechnung von Grund auf</p>
+      <p class="text-slate-300">Gegeben: \( g(x) = x^3 - 4x^2 + 1 \), \( g'(x) = 3x^2 - 8x \). Die größte Nullstelle
+        von g liegt im Intervall (3|4). Berechne mit Startwert \( x_0 = 4 \) den Näherungswert \( x_1 \)
+        (4 Nachkommastellen).</p>
+      <div class="flex items-center gap-3 flex-wrap">
+        <input id="n2-x1" type="number" step="0.0001" placeholder="x₁ =" class="w-40 bg-slate-800 border border-slate-700 rounded px-2 py-1.5 font-mono">
+        <button data-check="n2" class="btn-check-normal px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Prüfen</button>
+        <span id="n2-feedback" class="text-sm text-slate-400"></span>
+      </div>
+    </div>
+
+    <div class="glass-panel p-4 bg-slate-900/60 space-y-2 text-sm">
+      <p class="font-medium text-slate-200">B3 · Startwert selbst bestimmen</p>
+      <p class="text-slate-300">Gegeben: \( h(x) = x^3 - 2x - 1 \), \( h'(x) = 3x^2 - 2 \). Es gilt
+        \( h(1) = -2 \) und \( h(2) = 3 \). Wähle einen ganzzahligen Startwert \( x_0 \) aus diesem
+        Intervall und berechne \( x_1 \) (4 Nachkommastellen). Gib zuerst deinen gewählten Startwert an.</p>
+      <div class="flex items-center gap-3 flex-wrap">
+        <select id="n3-x0" class="bg-slate-800 border border-slate-700 rounded px-2 py-1.5 text-sm">
+          <option value="">x₀ wählen…</option>
+          <option value="1">x₀ = 1</option>
+          <option value="2">x₀ = 2</option>
+        </select>
+        <input id="n3-x1" type="number" step="0.0001" placeholder="x₁ =" class="w-40 bg-slate-800 border border-slate-700 rounded px-2 py-1.5 font-mono">
+        <button data-check="n3" class="btn-check-normal px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Prüfen</button>
+        <span id="n3-feedback" class="text-sm text-slate-400"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ZUORDNUNG ============ -->
+  <section class="glass-panel p-5 md:p-7 space-y-4">
+    <h2 class="text-xl font-semibold text-blue-400">C · Zuordnung: Startwert und Verhalten</h2>
+    <p class="text-sm text-slate-300">Klicke zuerst eine Situation links, dann die passende Folge rechts an. Nicht
+      jede Folge wird gebraucht — manche passen zu keiner oder zu mehreren Situationen.</p>
+
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="space-y-2" id="match-left">
+        <button class="match-item w-full text-left px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm" data-key="s1">x₀ liegt bereits sehr nah an x*</button>
+        <button class="match-item w-full text-left px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm" data-key="s2">Es gilt f'(x₀) = 0</button>
+        <button class="match-item w-full text-left px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm" data-key="s3">x₀ liegt nahe einem lokalen Extremum, aber nicht exakt darauf</button>
+        <button class="match-item w-full text-left px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm" data-key="s4">x₀ liegt weit von x* entfernt, f verläuft dazwischen aber „gutmütig"</button>
+      </div>
+      <div class="space-y-2" id="match-right">
+        <button class="match-item w-full text-left px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm" data-key="A">Verfahren bricht ab (Division durch 0)</button>
+        <button class="match-item w-full text-left px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm" data-key="B">sehr schnelle Konvergenz nach wenigen Schritten</button>
+        <button class="match-item w-full text-left px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm" data-key="C">großer, ungenauer erster Sprung möglich — Verfahren kann trotzdem konvergieren oder auch divergieren</button>
+        <button class="match-item w-full text-left px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm" data-key="D">in der Regel zuverlässige Konvergenz, ggf. mit mehr Schritten</button>
+        <button class="match-item w-full text-left px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm" data-key="E">Konvergenz gegen eine völlig andere Nullstelle als vermutet</button>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <button id="btn-check-match" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Prüfen</button>
+      <span id="match-feedback" class="text-sm text-slate-400"></span>
+    </div>
+  </section>
+
+  <!-- ============ MULTIPLE RESPONSE ============ -->
+  <section class="glass-panel p-5 md:p-7 space-y-4">
+    <h2 class="text-xl font-semibold text-blue-400">D · Richtig oder falsch?</h2>
+    <p class="text-sm text-slate-300">Wähle alle zutreffenden Aussagen aus.</p>
+    <div id="mc-options" class="space-y-2 text-sm"></div>
+    <div class="flex items-center gap-3">
+      <button id="btn-check-mc" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Prüfen</button>
+      <span id="mc-feedback" class="text-sm text-slate-400"></span>
+    </div>
+  </section>
+
+  <!-- ============ c) PROFI-ÜBUNG ============ -->
+  <section class="glass-panel p-5 md:p-7 space-y-4 border border-blue-900">
+    <h2 class="text-xl font-semibold text-blue-300">E · Profi-Übung: Ein tückischer Startwert</h2>
+    <p class="text-sm text-slate-300">Gegeben ist wieder \( g(x) = x^3 - 4x^2 + 1 \), \( g'(x) = 3x^2 - 8x \) aus
+      Aufgabe B2. Die Nullstelle liegt in (3|4). Vergleiche zwei mögliche Startwerte.</p>
+
+    <div class="grid sm:grid-cols-2 gap-4 text-sm">
+      <div class="glass-panel p-3 bg-slate-900/60 space-y-2">
+        <p class="font-medium text-slate-200">Startwert x₀ = 3</p>
+        <label class="text-xs text-slate-400 block">x₁ =</label>
+        <input id="profi-x0-3" type="number" step="0.0001" class="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1.5 font-mono">
+      </div>
+      <div class="glass-panel p-3 bg-slate-900/60 space-y-2">
+        <p class="font-medium text-slate-200">Startwert x₀ = 4</p>
+        <label class="text-xs text-slate-400 block">x₁ =</label>
+        <input id="profi-x0-4" type="number" step="0.0001" class="w-full bg-slate-800 border border-slate-700 rounded px-2 py-1.5 font-mono">
+      </div>
+    </div>
+
+    <div>
+      <label class="text-xs text-slate-400 block mb-1">Welcher Startwert war die bessere Wahl — und warum? (kurze Begründung)</label>
+      <select id="profi-choice" class="bg-slate-800 border border-slate-700 rounded px-2 py-1.5 text-sm">
+        <option value="">bitte wählen…</option>
+        <option value="3">x₀ = 3 war die bessere Wahl</option>
+        <option value="4">x₀ = 4 war die bessere Wahl</option>
+      </select>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <button id="btn-check-profi" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Prüfen</button>
+      <span id="profi-feedback" class="text-sm text-slate-400"></span>
+    </div>
+    <p class="text-xs text-slate-500">Tipp: Schau dir im Lernmodul-Tool an, was mit der Tangente passiert, wenn
+      f'(x₀) sehr klein ist.</p>
+
+    <div class="pt-2 border-t border-slate-800 flex flex-wrap items-center gap-3">
+      <a href="index.html"
+        class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium inline-flex items-center gap-2">
+        Geschafft! Zurück zur Übersicht →
+      </a>
+    </div>
+  </section>
+
+</main>
+
+<script src="progress-tracker.js"></script>
+<script src="calculator.js"></script>
+<script>
+  window.TOTAL_TASKS = 7;
+  ProgressTracker.init('newton-training');
+  CalculatorApp.showTrigger();
+  document.addEventListener('DOMContentLoaded', () => {
+    renderMathInElement(document.body, {
+      delimiters: [{left: '\\(', right: '\\)', display: false}, {left: '$$', right: '$$', display: true}]
+    });
+  });
+
+  function close(a, b, tol) { return Math.abs(a - b) < tol; }
+
+  /* ---- A: Lernaufgabe ---- */
+  document.getElementById('btn-toggle-solution').addEventListener('click', () => {
+    document.getElementById('la-solution').classList.toggle('hidden');
+  });
+  document.getElementById('btn-check-la').addEventListener('click', () => {
+    const f = parseFloat(document.getElementById('la-f').value);
+    const fp = parseFloat(document.getElementById('la-fp').value);
+    const x1 = parseFloat(document.getElementById('la-x1').value);
+    const ok = close(f, -1, 0.001) && close(fp, 10, 0.001) && close(x1, 2.1, 0.001);
+    const fb = document.getElementById('la-feedback');
+    if (ok) {
+      fb.textContent = 'Richtig! ✓'; fb.className = 'text-sm text-emerald-400';
+      ProgressTracker.solve('lernaufgabe');
+    } else {
+      fb.textContent = 'Noch nicht ganz — prüfe alle drei Werte.'; fb.className = 'text-sm text-amber-400';
+    }
+  });
+
+  /* ---- B: Normalübung ---- */
+  const normalAnswers = { n1: 2.0946, n2: 3.9375, n3: null };
+  document.querySelectorAll('.btn-check-normal').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.check;
+      const fb = document.getElementById(`${key}-feedback`);
+      let ok = false;
+      if (key === 'n1') {
+        ok = close(parseFloat(document.getElementById('n1-x2').value), normalAnswers.n1, 0.001);
+      } else if (key === 'n2') {
+        ok = close(parseFloat(document.getElementById('n2-x1').value), normalAnswers.n2, 0.001);
+      } else if (key === 'n3') {
+        const x0 = document.getElementById('n3-x0').value;
+        const x1 = parseFloat(document.getElementById('n3-x1').value);
+        if (x0 === '1') ok = close(x1, 3.0000, 0.001);
+        else if (x0 === '2') ok = close(x1, 1.7000, 0.001);
+      }
+      if (ok) {
+        fb.textContent = 'Richtig! ✓'; fb.className = 'text-sm text-emerald-400';
+        ProgressTracker.solve(key === 'n1' ? 'normal1' : key === 'n2' ? 'normal2' : 'normal3');
+      } else {
+        fb.textContent = 'Noch nicht ganz.'; fb.className = 'text-sm text-amber-400';
+      }
+    });
+  });
+
+  /* ---- C: Zuordnung ---- */
+  (function () {
+    const correctMap = { s1: 'B', s2: 'A', s3: 'C', s4: 'D' };
+    const assignments = {};
+    let selectedLeft = null;
+    const leftItems = [...document.querySelectorAll('#match-left .match-item')];
+    const rightItems = [...document.querySelectorAll('#match-right .match-item')];
+
+    leftItems.forEach((el) => el.addEventListener('click', () => {
+      leftItems.forEach((e) => e.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedLeft = el.dataset.key;
+    }));
+    rightItems.forEach((el) => el.addEventListener('click', () => {
+      if (!selectedLeft) return;
+      assignments[selectedLeft] = el.dataset.key;
+      const leftEl = leftItems.find((e) => e.dataset.key === selectedLeft);
+      const oldBadge = leftEl.querySelector('.assign-badge');
+      if (oldBadge) oldBadge.remove();
+      const badge = document.createElement('span');
+      badge.className = 'assign-badge ml-2 text-xs px-2 py-0.5 rounded-full bg-blue-700 text-white';
+      badge.textContent = el.dataset.key;
+      leftEl.appendChild(badge);
+      leftEl.classList.add('assigned');
+    }));
+
+    document.getElementById('btn-check-match').addEventListener('click', () => {
+      const fb = document.getElementById('match-feedback');
+      const keys = Object.keys(correctMap);
+      const allAssigned = keys.every((k) => assignments[k]);
+      if (!allAssigned) { fb.textContent = 'Bitte ordne zuerst allen vier Situationen eine Folge zu.'; fb.className = 'text-sm text-amber-400'; return; }
+      const allCorrect = keys.every((k) => assignments[k] === correctMap[k]);
+      if (allCorrect) {
+        fb.textContent = 'Richtig! ✓'; fb.className = 'text-sm text-emerald-400';
+        ProgressTracker.solve('zuordnung');
+      } else {
+        fb.textContent = 'Noch nicht ganz.'; fb.className = 'text-sm text-amber-400';
+      }
+    });
+  })();
+
+  /* ---- D: Multiple Response ---- */
+  (function () {
+    const statements = [
+      { t: 'Das Verfahren nähert sich der Nullstelle über die Tangente an.', correct: true },
+      { t: 'Das Verfahren liefert für jede differenzierbare Funktion und jeden Startwert garantiert eine Nullstelle.', correct: false },
+      { t: "Ist f'(x₀) = 0, kann kein neuer Näherungswert berechnet werden.", correct: true },
+      { t: 'Je näher x₀ an x* liegt, desto zuverlässiger konvergiert das Verfahren meist.', correct: true },
+      { t: 'Das Newton-Verfahren funktioniert nur bei quadratischen Funktionen.', correct: false },
+      { t: 'Mit unterschiedlichen Startwerten kann man auch verschiedene Nullstellen derselben Funktion finden.', correct: true },
+      { t: 'Das Verfahren wurde von Carl Friedrich Gauß entwickelt.', correct: false },
+      { t: 'Die Iterationsformel lautet xₙ₊₁ = xₙ + f(xₙ)/f\'(xₙ).', correct: false },
+    ];
+    for (let i = statements.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [statements[i], statements[j]] = [statements[j], statements[i]];
+    }
+    const box = document.getElementById('mc-options');
+    statements.forEach((s, i) => {
+      const id = `mc-${i}`;
+      const div = document.createElement('label');
+      div.className = 'flex items-start gap-2 px-3 py-2 rounded-lg bg-slate-800/60 border border-slate-700 cursor-pointer';
+      div.innerHTML = `<input type="checkbox" id="${id}" data-correct="${s.correct}" class="mt-1"><span>${s.t}</span>`;
+      box.appendChild(div);
+    });
+
+    let attempts = 0;
+    document.getElementById('btn-check-mc').addEventListener('click', () => {
+      const boxes = [...box.querySelectorAll('input[type=checkbox]')];
+      const exact = boxes.every((b) => b.checked === (b.dataset.correct === 'true'));
+      const fb = document.getElementById('mc-feedback');
+      if (exact) {
+        fb.textContent = 'Richtig! ✓'; fb.className = 'text-sm text-emerald-400';
+        ProgressTracker.solve('mcset');
+      } else {
+        attempts++;
+        fb.textContent = attempts >= 3
+          ? 'Noch nicht ganz — denk an die Voraussetzung f\'(xₙ) ≠ 0 und wer das Verfahren erfunden hat.'
+          : 'Noch nicht ganz.';
+        fb.className = 'text-sm text-amber-400';
+      }
+    });
+  })();
+
+  /* ---- E: Profi-Übung ---- */
+  document.getElementById('btn-check-profi').addEventListener('click', () => {
+    const x0_3 = parseFloat(document.getElementById('profi-x0-3').value);
+    const x0_4 = parseFloat(document.getElementById('profi-x0-4').value);
+    const choice = document.getElementById('profi-choice').value;
+    const ok = close(x0_3, 5.6667, 0.001) && close(x0_4, 3.9375, 0.001) && choice === '4';
+    const fb = document.getElementById('profi-feedback');
+    if (ok) {
+      fb.textContent = 'Richtig! Bei x₀ = 3 ist g\'(3) sehr klein — die Tangente ist fast waagrecht und schießt weit über das Ziel hinaus. x₀ = 4 liegt näher an einer Stelle mit stärkerer Steigung. ✓';
+      fb.className = 'text-sm text-emerald-400';
+      ProgressTracker.solve('profi');
+    } else {
+      fb.textContent = 'Noch nicht ganz — prüfe beide Rechnungen und vergleiche die Steigungen g\'(3) und g\'(4).';
+      fb.className = 'text-sm text-amber-400';
+    }
+  });
+
+  document.addEventListener('solve-all-tasks', () => {
+    // A: Lernaufgabe
+    document.getElementById('la-f').value = '-1';
+    document.getElementById('la-fp').value = '10';
+    document.getElementById('la-x1').value = '2.1';
+    document.getElementById('btn-check-la').click();
+    document.getElementById('la-solution').classList.remove('hidden');
+
+    // B: Normalübung
+    document.getElementById('n1-x2').value = '2.0946';
+    document.querySelector('.btn-check-normal[data-check="n1"]').click();
+    document.getElementById('n2-x1').value = '3.9375';
+    document.querySelector('.btn-check-normal[data-check="n2"]').click();
+    document.getElementById('n3-x0').value = '1';
+    document.getElementById('n3-x1').value = '3.0';
+    document.querySelector('.btn-check-normal[data-check="n3"]').click();
+
+    // C: Zuordnung
+    const correctMap = { s1: 'B', s2: 'A', s3: 'C', s4: 'D' };
+    Object.entries(correctMap).forEach(([s, r]) => {
+      document.querySelector(`#match-left [data-key="${s}"]`).click();
+      document.querySelector(`#match-right [data-key="${r}"]`).click();
+    });
+    document.getElementById('btn-check-match').click();
+
+    // D: Multiple Response
+    document.querySelectorAll('#mc-options input[type=checkbox]').forEach((b) => {
+      b.checked = b.dataset.correct === 'true';
+    });
+    document.getElementById('btn-check-mc').click();
+
+    // E: Profi-Übung
+    document.getElementById('profi-x0-3').value = '5.6667';
+    document.getElementById('profi-x0-4').value = '3.9375';
+    document.getElementById('profi-choice').value = '4';
+    document.getElementById('btn-check-profi').click();
+  });
+</script>
+
+</body>
+</html>
